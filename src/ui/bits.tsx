@@ -1,6 +1,6 @@
 'use client';
 /* Shared building blocks: cover art, tiles, list rows, chips, headers. Markup mirrors the prototype's. */
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { Item } from '@/data/types';
 import type { Rec } from '@/core/engine';
 import { CATS } from '@/core/vocab';
@@ -21,16 +21,25 @@ function sceneFor(it: Item, sh: Shape) {
   return s;
 }
 
-/** Cover art: a licensed poster when we have one (Phase 2), otherwise generated art. */
+/** Images that failed to load this session (offline, removed upstream): show generated art instead. */
+const broken = new Set<string>();
+
+/** Cover art: the real poster or cover when we have one, otherwise generated art. */
 export function Art({ it, sh, extra }: { it: Item; sh?: Shape; extra?: ReactNode }) {
   const S = useAppState();
+  const [, setFailed] = useState(false);
   const shape = sh || CATS[it.c].sh;
   const byl = it.c === 'article' ? it.pub : it.by.split(' · ')[0].split(',')[0];
+  const real = !!it.img && !broken.has(it.img);
   return (
-    <span className={`art ${it.c === 'article' ? 'arta' : ''}`}>
-      {it.img
-        ? // eslint-disable-next-line @next/next/no-img-element -- licensed posters arrive in Phase 2; plain <img> keeps it simple
-          <img className="scn" src={it.img} alt="" loading="lazy" style={{ objectFit: 'cover' }} />
+    <span className={`art ${it.c === 'article' ? 'arta' : ''} ${real ? 'real' : ''}`}>
+      {real
+        ? <>
+          {/* eslint-disable-next-line @next/next/no-img-element -- images come from the source's own CDN at the size we ask for */}
+          <img className="scn" src={it.img} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer"
+            onError={() => { broken.add(it.img!); setFailed(true); }} style={{ objectFit: 'cover' }} />
+          <span className="shade" />
+        </>
         : <span style={{ display: 'contents' }} dangerouslySetInnerHTML={{ __html: sceneFor(it, shape) }} />}
       {it.r ? <span className="rt" title="IMDb rating">★ {it.r.toFixed(1)}</span> : <Icon n={CATS[it.c].i} />}
       <span className="pc">{CATS[it.c].one}</span>

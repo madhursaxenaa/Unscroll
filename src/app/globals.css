@@ -187,3 +187,7 @@ h2{font-size:20px;font-weight:800}
 .jcard b{font-size:18px;line-height:1.15}.jcard span{font-size:13px;color:#d4d4d8}
 .grid .jcard{width:auto}
 .ph{margin:18px 0 6px;font-size:14px;font-weight:800;color:var(--soft)}
+
+/* Real posters and covers: a soft shade at the bottom keeps the title readable on any image */
+.art.real{background:var(--card)}
+.art .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.35) 0,transparent 22%,transparent 50%,rgba(0,0,0,.82) 100%);pointer-events:none}

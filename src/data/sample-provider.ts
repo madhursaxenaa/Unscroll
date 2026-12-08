@@ -1,6 +1,7 @@
 import type { Catalogue, ContentProvider, Item, Cat } from './types';
 import { RAW, IMDB, IMDB_DATE } from './sample/catalogue';
 import { JOURNEYS } from './sample/journeys';
+import { ARTWORK, ARTWORK_CHECKED } from './sample/artwork';
 import { APPS, PLATFORM_OF } from './sample/streaming';
 import { RELEASES, COMING, RELEASES_WEEK, RELEASES_CHECKED, REL_SRC } from './sample/releases';
 import { THEATRE, CURVE, CITIES, THEATRE_CHECKED } from './sample/theatre';
@@ -19,6 +20,8 @@ export function buildItems(): Item[] {
       it.x = contextsOf(it, explicitCtx);
       const rating = IMDB[id];
       if (rating) { it.imdb = rating.imdb; it.r = rating.r; }
+      const art = ARTWORK[id];
+      if (art) { it.img = art.img; it.imgSrc = art.src; it.imgLink = art.link; }
       items.push(it);
     }
   }
@@ -46,6 +49,7 @@ export function buildSampleCatalogue(): Catalogue {
       releasesChecked: RELEASES_CHECKED,
       releasesSource: REL_SRC,
       theatreChecked: THEATRE_CHECKED,
+      artworkChecked: ARTWORK_CHECKED,
     },
   };
 }

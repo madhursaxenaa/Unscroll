@@ -47,8 +47,18 @@ export interface Item {
   total?: string;
   eps?: number | boolean;
   q?: string;
-  /** poster / thumbnail URL from a licensed source (Phase 2). Generated art is the fallback. */
+  /** Real poster or cover from a source that allows showing it. Generated art is the fallback. */
   img?: string;
+  /** Who the image comes from, and the page we credit it to. */
+  imgSrc?: Artwork['src'];
+  imgLink?: string;
+}
+
+/** A real cover image and where it came from. */
+export interface Artwork {
+  img: string;
+  src: 'Apple' | 'Open Library' | 'TMDB';
+  link?: string;
 }
 
 export interface Journey {
@@ -114,6 +124,7 @@ export interface Catalogue {
     releasesChecked: string;
     releasesSource: string;
     theatreChecked: string;
+    artworkChecked?: string;
   };
 }
 

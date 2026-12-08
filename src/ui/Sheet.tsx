@@ -39,6 +39,7 @@ function ItemDetail({ id }: { id: string }) {
         </div>
       </div>
       {it.r && <p className="note-s" style={{ margin: '8px 0 0' }}>IMDb user rating as of {E.C.meta.ratingsChecked}. Ratings change over time.</p>}
+      {it.imgSrc && <p className="note-s" style={{ margin: '4px 0 0' }}>Cover art: {it.imgLink ? <a href={it.imgLink} target="_blank" rel="noopener" style={{ textDecoration: 'underline' }}>{it.imgSrc}</a> : it.imgSrc}</p>}
       <p style={{ margin: '16px 0 0' }}>{it.d}</p>
       {r?.why && <div className="why"><b>Why this:</b> {r.why}{it.gem ? ' · hidden gem' : ''}</div>}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
