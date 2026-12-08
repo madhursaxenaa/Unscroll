@@ -2,7 +2,8 @@
    Golden answers come from running the prototype itself (scripts/make-golden.mjs). */
 import { describe, it, expect, afterAll } from 'vitest';
 import fs from 'node:fs';
-import { PROFILES, MOMENTS, REC_OPTS, PLANS, QUESTIONS, FOLLOW_UP_CHAIN, BUDGETS } from '../fixtures.mjs';
+import { PROFILES, MOMENTS, REC_OPTS, PLANS, QUESTIONS, FOLLOW_UP_CHAIN, BUDGETS, EXPLORES } from '../fixtures.mjs';
+import { blankExplore, exploreResults, type Explore } from '@/core/explore';
 import { CAT, at, stateFor, engineFor } from './helpers';
 import { createEngine, type RecOpts } from '@/core/engine';
 import { answer, legacyLink } from '@/core/ask';
@@ -19,6 +20,10 @@ for (const [mName, iso] of Object.entries(MOMENTS)) {
   for (const [pName, prof] of Object.entries(PROFILES)) {
     const g = G.cases[`${pName}@${mName}`];
     describe(`${pName} @ ${mName}`, () => {
+      it('Explore search, filters, collections and sort', () => {
+        at(iso);
+        EXPLORES.forEach((ex, i) => expect(exploreResults(engineFor(prof), { ...blankExplore(), ...ex } as Explore).map((r) => [r.it.id, r.why]), JSON.stringify(ex)).toEqual(g.explore[i]));
+      });
       it('taste weights', () => { at(iso); expect(engineFor(prof).weights()).toEqual(g.weights); });
       it('recommendations for every option set', () => {
         at(iso);

@@ -179,7 +179,7 @@ export function Privacy() {
           a.href = URL.createObjectURL(new Blob([json()], { type: 'application/json' }));
           a.download = 'unscroll-data.json';
           a.click();
-          URL.revokeObjectURL(a.href);
+          setTimeout(() => URL.revokeObjectURL(a.href), 1000); // some browsers need the link a moment longer
         }}>Download my data (JSON file)</button>
         <button className="btn" onClick={() => setImporting(!importing)} aria-expanded={importing}>Import my data</button>
         {importing && (

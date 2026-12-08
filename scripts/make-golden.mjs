@@ -3,16 +3,19 @@
 // Run: TZ=Asia/Kolkata node scripts/make-golden.mjs
 import fs from 'node:fs';
 import { chromium } from 'playwright';
-import { PROFILES, MOMENTS, REC_OPTS, PLANS, QUESTIONS, FOLLOW_UP_CHAIN, BUDGETS } from '../tests/fixtures.mjs';
+import { PROFILES, MOMENTS, REC_OPTS, PLANS, QUESTIONS, FOLLOW_UP_CHAIN, BUDGETS, EXPLORES } from '../tests/fixtures.mjs';
 
 if (process.env.TZ !== 'Asia/Kolkata') throw new Error('Run with TZ=Asia/Kolkata');
 const html = fs.readFileSync(new URL('../docs/prototype/index.html', import.meta.url), 'utf8');
 const hook = `
 window.__P={BY,today,blank,recs,weights,pickPool,dailyEdit,heroCtx,buildRoutine,dayPicks,slots,slotWhy,persona,genPlan,phases,parse,answer,noteFor,tVerdict,tPrice,scene,THEATRE,
- setS:x=>{S=x;W=null},getS:()=>S,resetW:()=>{W=null}};
+ exResults:x=>{EX=x;exResults();return window.__EXR}, setS:x=>{S=x;W=null},getS:()=>S,resetW:()=>{W=null}};
 `;
 const i = html.lastIndexOf('\n}\n</script>');
-const patched = html.slice(0, i) + hook + html.slice(i);
+// expose Explore's sorted results (the prototype turns them straight into HTML)
+const exAt = 'r.sort(so);\n if(!r.length)';
+if (!html.includes(exAt)) throw new Error('prototype Explore code changed');
+const patched = (html.slice(0, i) + hook + html.slice(i)).replace(exAt, 'r.sort(so);window.__EXR=r.map(x=>[x.it.id,x.why]);\n if(!r.length)');
 const tmp = new URL('../tests/golden/.prototype-patched.html', import.meta.url);
 fs.writeFileSync(tmp, patched);
 
@@ -27,7 +30,7 @@ const out = { generatedFrom: 'docs/prototype/index.html', cases: {}, theatre: {}
 for (const [mName, iso] of Object.entries(MOMENTS)) {
   await page.clock.setFixedTime(new Date(iso));
   for (const [pName, prof] of Object.entries(PROFILES)) {
-    out.cases[`${pName}@${mName}`] = await page.evaluate(({ prof, REC_OPTS, PLANS, QUESTIONS, FOLLOW_UP_CHAIN }) => {
+    out.cases[`${pName}@${mName}`] = await page.evaluate(({ prof, REC_OPTS, PLANS, QUESTIONS, FOLLOW_UP_CHAIN, EXPLORES }) => {
       const P = window.__P;
       const fresh = () => { const s = Object.assign(P.blank(), JSON.parse(JSON.stringify(prof))); s.life = Object.assign(P.blank().life, prof.life || {}); P.setS(s); return s; };
       const R = (list) => list.map((r) => [r.it.id, +r.s.toFixed(6), r.why]);
@@ -50,8 +53,9 @@ for (const [mName, iso] of Object.entries(MOMENTS)) {
       res.ask = QUESTIONS.map((q) => { S = fresh(); P.resetW(); const a = P.answer(q); return [a.t, a.ids, a.why, a.links]; });
       S = fresh(); P.resetW();
       res.chain = FOLLOW_UP_CHAIN.map((q) => { P.getS().chat.push({ r: 'u', t: q }); const a = P.answer(q); P.getS().chat.push(a); return [a.t, a.ids]; });
+      res.explore = EXPLORES.map((ex) => { fresh(); P.resetW(); return P.exResults({ cat: 'all', q: '', tag: '', lang: '', dur: 0, sort: 'fit', col: '', ...ex }); });
       return res;
-    }, { prof, REC_OPTS, PLANS, QUESTIONS, FOLLOW_UP_CHAIN });
+    }, { prof, REC_OPTS, PLANS, QUESTIONS, FOLLOW_UP_CHAIN, EXPLORES });
   }
   out.theatre[mName] = await page.evaluate(({ BUDGETS }) => {
     const P = window.__P;

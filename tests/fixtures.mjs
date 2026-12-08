@@ -43,3 +43,10 @@ export const QUESTIONS = [
 ];
 export const FOLLOW_UP_CHAIN = ['Recommend movies similar to Interstellar', 'Something shorter', 'Only Hindi content', 'Nothing too emotional', 'Recommend more like this'];
 export const BUDGETS = [100, 150, 200, 250, 300, 400, 600];
+// Explore searches and filter combinations (missing fields use the defaults).
+export const EXPLORES = [
+  {}, { q: 'interstellar' }, { q: 'japan' }, { q: 'MARKETING ' }, { cat: 'movie' }, { cat: 'movie', sort: 'rated' }, { cat: 'series', sort: 'new' },
+  { cat: 'podcast', sort: 'short' }, { cat: 'book', sort: 'old' }, { tag: 'thriller' }, { lang: 'hi' }, { cat: 'movie', lang: 'hi', sort: 'rated' },
+  { dur: 15 }, { dur: 45, cat: 'podcast' }, { dur: 120, tag: 'scifi', sort: 'rated' }, { cat: 'music', col: 'drive' }, { cat: 'music', col: 'nostalgic' },
+  { cat: 'music', col: 'new' }, { cat: 'music', col: 'focus', lang: 'xx' }, { q: 'zzzz-no-match' }, { cat: 'doc', tag: 'space', dur: 15 },
+];

@@ -7,6 +7,8 @@ import type { Catalogue, Cat } from '@/data/types';
 import { STORAGE_KEY, blank, hydrate, type State } from '@/core/state';
 import { createEngine, type Engine } from '@/core/engine';
 import { today } from '@/core/util';
+import { blankExplore, type Explore } from '@/core/explore';
+export { blankExplore, type Explore };
 
 function createStore<T>(initial: T) {
   let value = initial;
@@ -94,7 +96,6 @@ export function useEngine(): Engine {
 }
 
 /* ---------- in-memory UI settings (like the prototype's globals; not saved) ---------- */
-export interface Explore { cat: 'all' | Cat; q: string; tag: string; lang: string; dur: number; sort: string; col: string }
 export interface PlanDraft { name: string; type: string; desc: string; date: string; tags: string[]; fmts: Cat[]; prep: number; notify: boolean }
 export interface UI {
   ex: Explore;
@@ -106,7 +107,6 @@ export interface UI {
   /** bumps every minute so time-of-day views update */
   tick: number;
 }
-export const blankExplore = (cat: Explore['cat'] = 'all'): Explore => ({ cat, q: '', tag: '', lang: '', dur: 0, sort: 'fit', col: '' });
 const uiStore = createStore<UI>({ ex: blankExplore(), libCat: 'all', sheet: null, draft: null, thinking: false, booting: false, tick: 0 });
 export const useUI = () => useSyncExternalStore(uiStore.subscribe, uiStore.get, uiStore.get);
 export const getUI = () => uiStore.get();

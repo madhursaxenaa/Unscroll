@@ -1,15 +1,15 @@
 'use client';
-import type { Journey, Item } from '@/data/types';
+import type { Journey } from '@/data/types';
 import { CATS, CK, LN, MCOL, TN } from '@/core/vocab';
 import { daysTo, cdTxt, toggle, uid } from '@/core/util';
 import type { Plan } from '@/core/state';
 import { act, blankExplore, setUI, useAppState, useEngine, useUI, type Explore as Ex } from '../store';
+import { exploreResults } from '@/core/explore';
 import { navigate } from '../router';
 import { Icon } from '../Icon';
 import { Back, Chip, Empty, Header, Li, Tile } from '../bits';
 import { toggleDone } from '../actions';
 import { say } from '../toasts';
-import type { Engine } from '@/core/engine';
 
 const setEx = (p: Partial<Ex>) => setUI((u) => ({ ex: { ...u.ex, ...p } }));
 
@@ -23,30 +23,6 @@ export function JCard({ j, style }: { j: Journey; style?: React.CSSProperties })
       <span className="bar" style={{ marginTop: 10 }} role="progressbar" aria-label={`${d} of ${j.ids.length} done`} aria-valuenow={d} aria-valuemax={j.ids.length}><i style={{ width: `${(d / j.ids.length) * 100}%` }} /></span>
     </button>
   );
-}
-
-/** Explore search and filters — exported for tests. */
-export function explorePool(E: Engine, EX: Ex): Item[] {
-  let p = E.C.items.filter((i) => EX.cat === 'all' || i.c === EX.cat);
-  const q = EX.q.trim().toLowerCase();
-  if (q) p = p.filter((i) => (i.t + ' ' + i.by + ' ' + i.g.join(' ') + ' ' + i.d + ' ' + CATS[i.c].n).toLowerCase().includes(q));
-  if (EX.cat === 'music' && EX.col) {
-    const c = EX.col;
-    p = p.filter((i) => (c === 'nostalgic' ? i.md.includes('nostalgic') : c === 'new' ? !E.S.fav.includes(i.id) && (i.gem || i.y >= 2016) : i.x.includes(c)));
-  }
-  return p;
-}
-export function exploreResults(E: Engine, EX: Ex) {
-  let p = explorePool(E, EX);
-  if (EX.tag) p = p.filter((i) => i.g.includes(EX.tag));
-  if (EX.lang) p = p.filter((i) => i.l === EX.lang);
-  if (+EX.dur) p = p.filter((i) => i.m <= +EX.dur);
-  const r = p.map((i) => E.score(i, { all: 1 }) || { it: i, s: 0, why: '' });
-  const so: Record<string, (a: typeof r[0], b: typeof r[0]) => number> = {
-    rated: (a, b) => (b.it.r || 0) - (a.it.r || 0) || b.s - a.s, fit: (a, b) => b.s - a.s,
-    short: (a, b) => a.it.m - b.it.m, new: (a, b) => b.it.y - a.it.y, old: (a, b) => a.it.y - b.it.y,
-  };
-  return r.sort(so[EX.sort] || so.fit);
 }
 
 function Filters() {

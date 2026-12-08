@@ -11,7 +11,9 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test --trace off",
     "golden": "TZ=Asia/Kolkata node scripts/make-golden.mjs",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:all": "npm run typecheck && npm run lint && npm test && npm run test:e2e",
+    "icons": "node scripts/make-icons.mjs"
   },
   "dependencies": {
     "next": "16.5.1",
