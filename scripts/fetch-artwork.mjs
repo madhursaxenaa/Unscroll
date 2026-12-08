@@ -4,7 +4,7 @@
 //   (free, no key; artwork is shown to promote the title and links back to Apple).
 // Only exact matches are kept: a title with no confident match keeps its generated cover art.
 // YouTube topics and articles have no single official image, so they are skipped.
-// Run: node scripts/fetch-artwork.mjs   (about 8 minutes: Apple allows ~20 lookups a minute)
+// Run: NODE_USE_ENV_PROXY=1 node scripts/fetch-artwork.mjs [--only=book]   (about 8 minutes: Apple allows ~20 lookups a minute)
 import fs from 'node:fs';
 import vm from 'node:vm';
 
@@ -31,8 +31,8 @@ async function get(url) {
   return null;
 }
 
-async function itunes(term, country) {
-  const d = await get(`https://itunes.apple.com/search?term=${encodeURIComponent(term)}&country=${country}&limit=25`);
+async function itunes(term, country, media) {
+  const d = await get(`https://itunes.apple.com/search?term=${encodeURIComponent(term)}&country=${country}&limit=25${media ? '&media=' + media : ''}`);
   await sleep(3300);
   return d?.results || [];
 }
@@ -52,14 +52,16 @@ async function apple(row) {
     if (c === 'doc') return film || show;
     if (c === 'podcast') return r.kind === 'podcast' && name === want;
     if (c === 'music') return r.kind === 'song' && name === want && surnameHit(by, r.artistName);
+    if (c === 'book') return r.kind === 'ebook' && (name === want || name.startsWith(want + ' ')) && surnameHit(by, r.artistName);
     if (c === 'audiobook') return r.wrapperType === 'audiobook' && name === want && surnameHit(by, r.artistName);
     return false;
   };
-  const terms = c === 'music' || c === 'audiobook' ? [`${t} ${people(by)[0]}`] : c === 'podcast' ? [t] : [t, `${t} ${people(by)[0] || ''}`.trim()];
-  const countries = ['movie', 'series', 'doc'].includes(c) ? ['US'] : ['IN', 'US'];
+  const terms = c === 'music' || c === 'audiobook' || c === 'book' ? [`${t} ${people(by)[0]}`] : c === 'podcast' ? [t] : [t, `${t} ${people(by)[0] || ''}`.trim()];
+  const countries = ['movie', 'series', 'doc', 'book'].includes(c) ? ['US'] : c === 'audiobook' ? ['US', 'IN'] : ['IN', 'US']; // India's store lists regional-language audiobook editions first
+  const media = c === 'book' ? 'ebook' : ''; // Apple Books only answers when asked for books
   for (const country of countries)
     for (const term of terms) {
-      const hit = (await itunes(term, country)).find(ok);
+      const hit = (await itunes(term, country, media)).find(ok);
       if (hit?.artworkUrl100) {
         const link = hit.collectionViewUrl || hit.trackViewUrl || '';
         return { img: big(hit.artworkUrl100), src: 'Apple', link: link.split('?')[0], as: hit.trackName || hit.collectionName };
@@ -79,11 +81,22 @@ async function openLibrary(row) {
   return hit ? { img: `https://covers.openlibrary.org/b/id/${hit.cover_i}-L.jpg`, src: 'Open Library', link: `https://openlibrary.org${hit.key}`, as: hit.title } : null;
 }
 
+// --only=book re-checks one category and keeps the earlier results for the rest
+const ONLY = (process.argv.find((a) => a.startsWith('--only=')) || '').slice(7);
+const prevSrc = fs.existsSync(new URL('../src/data/sample/artwork.ts', import.meta.url)) ? fs.readFileSync(new URL('../src/data/sample/artwork.ts', import.meta.url), 'utf8') : '';
+const PREV = ONLY && prevSrc.includes('export const ARTWORK:') ? JSON.parse(prevSrc.slice(prevSrc.indexOf('=', prevSrc.indexOf('export const ARTWORK:')) + 1).trim().replace(/;\s*$/, '')) : {};
+// Matches checked by eye and rejected, with the reason. These keep their generated art.
+const REJECT = {
+  a3: 'Apple only lists a Marathi edition of this audiobook; our entry is the English one',
+};
 const out = {}, missed = [];
 const rows = Object.entries(RAW).flatMap(([cat, list]) => list.map((r) => Object.assign([...r], { cat })));
 for (const row of rows) {
   if (row.cat === 'youtube' || row.cat === 'article') continue;
-  const found = row.cat === 'book' ? await openLibrary(row) : await apple(row);
+  if (ONLY && row.cat !== ONLY) { if (PREV[row[0]]) out[row[0]] = PREV[row[0]]; continue; }
+  if (REJECT[row[0]]) { missed.push(`${row[0]} ${row[1]} (rejected: ${REJECT[row[0]]})`); continue; }
+  // books: Apple Books loads from one fast server; Open Library (via archive.org) is the backup
+  const found = row.cat === 'book' ? (await apple(row)) || (await openLibrary(row)) : await apple(row);
   if (found) out[row[0]] = found; else missed.push(`${row[0]} ${row[1]}`);
   process.stdout.write(`${found ? '✓' : '·'} ${row[0]} ${row[1]}${found ? ' ← ' + found.as : ''}\n`);
 }

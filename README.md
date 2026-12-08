@@ -62,7 +62,8 @@ tests/
 
 The app says so wherever these appear:
 
-- **Catalogue.** 173 titles with IMDb ratings as of 8 Dec 2026. Covers are generated art, not posters.
+- **Catalogue.** 173 titles with IMDb ratings as of 8 Dec 2026.
+- **Cover art.** 70 titles show their real cover from Apple's free iTunes Search API: all 25 books, most podcasts, songs and audiobooks, and a few films. Each one is credited in the title's details. The rest use generated art, including most films and series, which Apple doesn't carry. YouTube topics and articles have no single official image. `node scripts/fetch-artwork.mjs` refreshes the covers; only exact matches are kept, and the script lists any rejected by hand.
 - **Streaming availability.** Only 27 titles are tagged. For everything else the app links to JustWatch instead of guessing.
 - **Releases, theatre runs and ticket prices.** A snapshot from 8 Dec 2026. Run lengths and prices are estimates from a model, and the few real reported prices are marked.
 - **Simulated features.** Ask AI, notifications, reminders and price alerts.
