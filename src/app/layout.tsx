@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   description: 'Your AI content companion: what to watch, read or listen to next, with a one-line reason — no scrolling.',
   applicationName: 'Unscroll',
   appleWebApp: { capable: true, title: 'Unscroll', statusBarStyle: 'black-translucent' },
-  icons: { icon: '/icons/icon.svg', apple: '/icons/apple-touch-icon.png' },
+  icons: { icon: [{ url: '/icons/icon.svg', type: 'image/svg+xml' }, { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' }], apple: '/icons/apple-touch-icon.png' },
 };
 
 export const viewport: Viewport = {
