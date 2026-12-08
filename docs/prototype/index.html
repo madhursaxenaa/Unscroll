@@ -1,0 +1,1169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Unscroll — Your Life. Curated.</title>
+<meta name="claude:search" content="Unscroll is an interactive prototype of a personal content companion app. You go through a Spotify-style onboarding, then get personalised picks across movies, series, music, podcasts, YouTube, books, articles, audiobooks and documentaries, shaped by mood, free time, daily routine and upcoming plans. Dark, cinematic mobile-first interface with a daily planner, content journeys, a simulated recommendation assistant and simulated notifications.">
+<link rel="artifact-thumbnail" href="thumb.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a knowledgeable friend — calm, confident, never shouty.
+   IDEA: a private cinema programme for your day; every pick is a poster with a reason.
+   PICTURE: generated poster art per title (no copyrighted images), hero card that changes with the hour.
+   COLOUR+TYPE: brand dark #0D0D0F surfaces, violet→pink accent used sparingly; Manrope throughout.
+   LAYOUT: mobile-first single column with bottom nav; left rail and wide rows from 900px. */
+:root{color-scheme:dark;--bg:#0D0D0F;--bg2:#17171C;--card:#202027;--line:#2a2a33;--ink:#fff;--mute:#A1A1AA;--acc:#8B5CF6;--acc2:#EC4899;--soft:#d8b4fe;--ok:#34d399}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.5 Manrope,Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer;padding:0;text-align:inherit}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid #a78bfa;outline-offset:2px;border-radius:10px}
+h1,h2,h3{margin:0;letter-spacing:-.015em;text-wrap:balance}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.shell{max-width:600px;margin:0 auto;padding:0 0 100px}
+.main{padding:0 16px}
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;justify-content:space-around;background:rgba(13,13,15,.94);backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+.nav button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;font-weight:600;color:var(--mute);min-height:54px;border-radius:12px}
+.nav button.on{color:#fff}.nav button.on svg{color:var(--soft)}
+.nav .brand{display:none}
+@media(min-width:900px){.shell{max-width:1260px;padding:0 36px 48px 256px}.main{padding:0}
+.nav{top:0;right:auto;width:224px;flex-direction:column;justify-content:flex-start;border-top:0;border-right:1px solid var(--line);padding:28px 14px;gap:4px}
+.nav button{flex:none;flex-direction:row;gap:12px;font-size:15px;justify-content:flex-start;padding:0 14px}
+.nav .brand{display:block;font-weight:800;font-size:28px;margin:0 14px 26px;letter-spacing:-.03em}}
+.brand b,.wm b{background:linear-gradient(135deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.top{display:flex;align-items:center;gap:10px;padding:20px 0 6px}
+.top .gr{flex:1}
+.top h1{font-size:clamp(24px,6vw,34px);line-height:1.1;font-weight:800}
+.top p{margin:6px 0 0;color:var(--mute)}
+.ib{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--bg2);position:relative;flex:none;border:1px solid var(--line)}
+.ib .dot{position:absolute;top:-2px;right:-2px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--acc2);font-size:11px;display:grid;place-items:center;font-weight:800}
+.av{background:linear-gradient(135deg,var(--acc),var(--acc2));font-weight:800;border:0}
+.sec{margin:28px 0}
+.sh{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h2{font-size:20px;font-weight:800}
+.ss{color:var(--mute);margin:2px 0 8px;font-size:14px}
+.lnk{color:var(--soft);font-weight:700;font-size:14px;min-height:44px;padding:0 4px;white-space:nowrap}
+.row{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:8px 16px 6px;margin:0 -16px;scrollbar-width:none}
+.row::-webkit-scrollbar{display:none}
+@media(min-width:900px){.row{margin:0;padding:8px 0 6px}}
+.tile{flex:none;width:138px;scroll-snap-align:start;display:flex;flex-direction:column;gap:3px}
+.tile.wide{width:224px}
+.art{position:relative;display:block;border-radius:14px;overflow:hidden;aspect-ratio:2/3;background:radial-gradient(120% 80% at 18% 0%,hsl(var(--h) 72% 58%/.85),transparent 62%),linear-gradient(165deg,hsl(var(--h2) 55% 30%),hsl(var(--h) 50% 8%));box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);transition:transform .2s}
+.tile:hover .art{transform:translateY(-2px)}
+.sq .art{aspect-ratio:1}.wide .art{aspect-ratio:16/9}
+.art>svg:not(.scn){position:absolute;right:8px;top:8px;width:26px;height:26px;padding:5px;border-radius:50%;background:rgba(0,0,0,.4);opacity:.95}
+.art .scn{position:absolute;inset:0;width:100%;height:100%;display:block}
+.art .pt small{display:block;font-size:12px;font-weight:600;color:rgba(255,255,255,.78);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:none}
+.arta .pc{top:auto;bottom:auto}
+.mini .art .pt small,.pick .art .pt small{display:none}
+.art .pt{position:absolute;left:10px;right:10px;bottom:10px;font-weight:800;font-size:15px;line-height:1.12;text-wrap:balance;text-shadow:0 2px 14px rgba(0,0,0,.6)}
+.art .rt{position:absolute;right:8px;top:8px;font-size:12px;font-weight:800;padding:3px 8px;border-radius:99px;background:rgba(0,0,0,.6);color:#fde68a;letter-spacing:.01em}
+.mini .art .rt{display:none}
+.art .pc{position:absolute;left:8px;top:8px;font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:rgba(0,0,0,.4)}
+.art .sv{position:absolute;right:6px;bottom:6px;width:24px;height:24px;border-radius:50%;background:rgba(0,0,0,.55);display:grid;place-items:center}
+.art .ck{position:absolute;inset:0;background:rgba(13,13,15,.55);display:grid;place-items:center}
+.ts{font-size:13px;color:var(--mute);margin-top:4px;line-height:1.3}
+.tw{font-size:13px;color:var(--soft);line-height:1.3}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips.sc{flex-wrap:nowrap;overflow-x:auto;margin:0 -16px;padding:2px 16px;scrollbar-width:none}
+.chips.sc::-webkit-scrollbar{display:none}
+@media(min-width:900px){.chips.sc{flex-wrap:wrap;margin:0;padding:2px 0}}
+.chip{flex:none;min-height:42px;padding:0 16px;border-radius:99px;background:var(--bg2);border:1px solid var(--line);font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.chip.on{background:linear-gradient(135deg,rgba(139,92,246,.4),rgba(236,72,153,.3));border-color:#a78bfa}
+.btn{min-height:48px;padding:0 20px;border-radius:14px;background:var(--card);font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+.btn.pri{background:linear-gradient(135deg,var(--acc),var(--acc2))}
+.btn.ghost{background:transparent;border:1px solid var(--line)}
+.btn.sm{min-height:40px;padding:0 14px;font-size:14px;border-radius:12px}
+.btn.full{width:100%}.btn.on{border:1px solid #a78bfa;background:rgba(139,92,246,.25)}
+.btn.dng{color:#fda4af}
+.panel{background:var(--bg2);border-radius:20px;padding:16px;border:1px solid var(--line)}
+.simtag{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#fbcfe8;background:rgba(236,72,153,.12);border:1px solid rgba(236,72,153,.35);padding:3px 10px;border-radius:99px}
+.note-s{font-size:13px;color:var(--mute)}
+.f{display:grid;gap:6px;margin:0 0 14px}
+.f>span{font-size:14px;font-weight:600;color:#d4d4d8}
+.f input,.f select,.f textarea,.inp{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:12px;min-height:48px;padding:10px 12px;font-size:16px;outline:none}
+.f input:focus,.f select:focus,.f textarea:focus,.inp:focus{border-color:#a78bfa}
+.f2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
+.seg{display:flex;background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:4px;gap:4px;overflow-x:auto;scrollbar-width:none}
+.seg button{flex:1;min-height:40px;border-radius:10px;font-weight:700;font-size:14px;color:var(--mute);padding:0 12px;white-space:nowrap}
+.seg button.on{background:var(--card);color:#fff}
+.li{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.li:last-child{border-bottom:0}
+.lia{flex:1;display:flex;gap:12px;align-items:center}
+.mini{width:56px;flex:none}.mini .art .pc,.mini .art>svg:not(.scn),.mini .art .pt{display:none}.mini .art{aspect-ratio:1;border-radius:10px}
+.lit{display:grid;gap:1px}.lit b{font-size:15px;line-height:1.25}.lit span{font-size:13px;color:var(--mute)}.lit em{font-style:normal;font-size:13px;color:var(--soft)}
+.x{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--mute);flex:none}
+.bar{height:8px;border-radius:4px;background:var(--card);overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2));border-radius:4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:16px 12px}.grid .tile{width:auto}.grid .wide .art{aspect-ratio:1}
+.empty{text-align:center;padding:36px 16px;color:var(--mute)}.empty b{display:block;color:#fff;font-size:17px;margin-bottom:4px}
+.sk{background:linear-gradient(90deg,#1b1b21,#2a2a33,#1b1b21);background-size:200% 100%;animation:sh 1.2s infinite linear;border-radius:14px}
+@keyframes sh{to{background-position:-200% 0}}
+.err{background:rgba(253,164,175,.1);border:1px solid rgba(253,164,175,.35);color:#fecdd3;border-radius:14px;padding:10px 14px;font-size:14px;margin-top:12px}
+</style>
+<style>
+/* hero, search, mood */
+.hero{position:relative;border-radius:24px;overflow:hidden;margin-top:14px;background:radial-gradient(90% 120% at 100% 0%,rgba(236,72,153,.35),transparent 60%),radial-gradient(80% 100% at 0% 100%,rgba(139,92,246,.45),transparent 60%),var(--bg2);border:1px solid var(--line);padding:18px}
+.hero h2{font-size:clamp(22px,5.5vw,30px);line-height:1.1}
+.hero .hs{color:#e4e4e7;margin:6px 0 14px}
+.hgrid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px;align-items:start}
+.hgrid .tile{width:auto}
+.hside{display:grid;gap:2px}
+@media(max-width:420px){.hgrid{grid-template-columns:minmax(0,1fr)}}@media(min-width:900px){.hgrid{grid-template-columns:minmax(0,440px) minmax(0,1fr)}}
+.search{display:flex;align-items:center;gap:8px;background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:0 6px 0 14px;min-height:56px;margin-top:16px}
+.search input{flex:1;background:none;border:0;font-size:16px;outline:none;min-height:52px}
+.search button{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,var(--acc),var(--acc2));flex:none}
+.edit{display:flex;align-items:center;gap:14px;margin-top:14px;padding:14px;border-radius:18px;background:var(--bg2);border:1px solid var(--line);width:100%}
+.edit .st{display:flex}.edit .st .mini{width:40px;margin-left:-14px}.edit .st .mini:first-child{margin-left:0}
+.edit .mini .art{border:2px solid var(--bg2)}
+.lab{font-size:13px;font-weight:700;color:var(--mute);margin:16px 0 8px}
+</style>
+<style>
+/* timeline, chat, sheet, toast, onboarding */
+.tl{position:relative;margin-top:8px}
+.slot{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.slot .tm{font-weight:800;font-size:18px;line-height:1.1;white-space:nowrap}.slot .tm small{display:block;font-size:12px;color:var(--mute);font-weight:600;margin-top:4px;white-space:normal}
+.slot.off{opacity:.45}
+.slot .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.slot .now{color:var(--acc2)}
+.msg{max-width:88%;margin:10px 0;padding:12px 14px;border-radius:18px;line-height:1.45}
+.msg.u{margin-left:auto;background:linear-gradient(135deg,rgba(139,92,246,.45),rgba(236,72,153,.35));border-bottom-right-radius:6px}
+.msg.a{background:var(--bg2);border:1px solid var(--line);border-bottom-left-radius:6px;max-width:100%}
+.ask{position:sticky;bottom:78px;background:linear-gradient(transparent,var(--bg) 30%);padding:16px 0 8px;z-index:5}
+@media(min-width:900px){.ask{bottom:0}}
+#sheet{position:fixed;inset:0;z-index:40;display:none}
+#sheet.open{display:block}
+#sheet .scrim{position:absolute;inset:0;background:rgba(0,0,0,.6)}
+#sheet .sbox{position:absolute;left:0;right:0;bottom:0;max-height:92vh;overflow:auto;background:var(--bg2);border-radius:24px 24px 0 0;border-top:1px solid var(--line);padding:0 18px calc(24px + env(safe-area-inset-bottom));animation:up .25s ease-out}
+@media(min-width:760px){#sheet .sbox{left:50%;bottom:auto;top:50%;transform:translate(-50%,-50%);width:min(680px,92vw);border-radius:24px;border:1px solid var(--line);animation:none}}
+@keyframes up{from{transform:translateY(30px);opacity:0}}
+.sgrab{position:sticky;top:0;background:var(--bg2);display:flex;justify-content:flex-end;padding:10px 0;z-index:2}
+.dhero{display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;align-items:end}
+.dhero h3{font-size:clamp(22px,5vw,28px);line-height:1.1;font-weight:800}
+.meta{color:var(--mute);font-size:14px;margin-top:6px}
+.imdb{display:inline-flex;align-items:baseline;gap:4px;margin-top:10px;padding:6px 12px;border-radius:10px;background:#f5c518;color:#111;font-size:14px}.imdb b{font-size:18px}
+.why{margin:14px 0;padding:12px 14px;border-radius:14px;background:rgba(139,92,246,.12);border:1px solid rgba(139,92,246,.35);color:#ede9fe;font-size:15px}
+.fbg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:12px 0}
+#toasts{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:60;width:min(460px,94vw);display:grid;gap:8px;pointer-events:none}
+.toast{pointer-events:auto;background:rgba(32,32,39,.97);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:18px;padding:12px 14px;box-shadow:0 18px 40px rgba(0,0,0,.5);animation:dn .25s ease-out}
+@keyframes dn{from{transform:translateY(-14px);opacity:0}}
+.toast .th{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mute);font-weight:700}
+.toast .th i{width:22px;height:22px;border-radius:6px;background:linear-gradient(135deg,var(--acc),var(--acc2));display:grid;place-items:center;font-style:normal;color:#fff;font-weight:800}
+.toast p{margin:6px 0 8px;font-size:15px}
+.toast .ta{display:flex;gap:6px;flex-wrap:wrap}
+.pre{min-height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:32px 20px}
+.wm{font-weight:800;letter-spacing:-.04em}
+.logo{width:88px;height:88px;border-radius:26px;background:linear-gradient(135deg,var(--acc),var(--acc2));display:grid;place-items:center;font-size:60px;font-weight:800;line-height:1;padding-bottom:10px;animation:pop .9s ease-out}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+.ob{max-width:680px;margin:0 auto;padding:16px 16px 130px;min-height:100vh}
+.obh{display:flex;align-items:center;gap:10px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:3}
+.obh .bar{flex:1}
+.ob h1{font-size:clamp(26px,7vw,38px);line-height:1.08;font-weight:800;margin:18px 0 6px}
+.ob .ss{font-size:15px;margin-bottom:16px}
+.obf{position:fixed;left:0;right:0;bottom:0;background:linear-gradient(transparent,var(--bg) 35%);padding:24px 16px calc(16px + env(safe-area-inset-bottom));z-index:5}
+.obf div{max-width:680px;margin:0 auto;display:flex;gap:10px}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.fcard{min-height:96px;border-radius:18px;background:var(--bg2);border:1px solid var(--line);display:flex;flex-direction:column;justify-content:space-between;padding:14px;font-weight:700}
+.fcard.on{border-color:#a78bfa;background:linear-gradient(135deg,rgba(139,92,246,.35),rgba(236,72,153,.22))}
+.picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:10px;margin-top:10px}
+.pick{position:relative;display:block}.pick .art .pt{font-size:12px}
+.pick.on .art{box-shadow:0 0 0 3px #a78bfa}
+.pick .tick{position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,var(--acc),var(--acc2));display:none;place-items:center}
+.pick.on .tick{display:grid}
+.dna{display:grid;gap:10px}.dna .r{display:grid;grid-template-columns:120px minmax(0,1fr) 34px;gap:10px;align-items:center;font-size:14px}
+.persona{border-radius:22px;padding:22px;background:radial-gradient(100% 120% at 100% 0%,rgba(236,72,153,.4),transparent 60%),radial-gradient(90% 100% at 0% 100%,rgba(139,92,246,.5),transparent 60%),var(--bg2);border:1px solid var(--line)}
+.persona h2{font-size:clamp(26px,7vw,36px)}
+.menu{display:grid}.menu button{display:flex;align-items:center;gap:14px;min-height:58px;border-bottom:1px solid var(--line);font-weight:600}
+.menu button span{flex:1}
+.pick{display:grid;grid-template-columns:minmax(0,280px) minmax(0,1fr);grid-template-rows:auto 1fr;column-gap:24px;row-gap:4px;align-items:start;margin-top:16px;padding:18px;border-radius:26px;background:var(--bg2);border:1px solid var(--line);animation:pin .35s ease}
+.pick .pa .art{border-radius:18px}.pick h2{font-size:30px;line-height:1.1;margin:6px 0 4px}.pick .why{margin:14px 0;padding:10px 12px;border-radius:12px;background:var(--bg);font-size:14px}
+.pbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}.pbtns .big{grid-column:1/-1;font-size:17px;padding:16px}
+@keyframes pin{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+.pick .pa{grid-row:span 2}@media(max-width:700px){.pick{grid-template-columns:112px minmax(0,1fr);column-gap:14px;padding:14px}.pick .pa{grid-row:auto}.pick .pb{grid-column:1/-1}.pick h2{font-size:21px;margin-top:2px}.pick .imdb{margin-top:6px;padding:4px 10px}.pick .why{margin:10px 0 0}.pbtns .big{padding:14px}}
+.decide{display:flex;align-items:center;gap:14px;width:100%;margin-top:12px;padding:16px;border-radius:18px;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;text-align:left}.decide b{display:block;font-size:17px}.decide span{opacity:.9;font-size:14px}
+.evc{width:250px;flex:none;scroll-snap-align:start;border-radius:20px;padding:16px;min-height:170px;display:flex;flex-direction:column;justify-content:space-between;text-align:left;background:radial-gradient(120% 100% at 100% 0%,hsl(var(--h) 75% 50%/.6),transparent 70%),var(--bg2);border:1px solid var(--line)}
+.evc .cd{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.14)}.evc b{display:block;font-size:19px;margin:10px 0 4px;line-height:1.2}
+.plat{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;margin-right:6px;color:#fff}
+.film{border-radius:22px;padding:16px;background:var(--bg2);border:1px solid var(--line);margin-top:14px}
+.film .fh{display:grid;grid-template-columns:84px minmax(0,1fr);gap:14px;align-items:start}.film .fh .mini,.film .fh .mini .art{width:84px;height:84px}
+.stat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}.stat>span{background:var(--bg);border-radius:12px;padding:10px;text-align:center}.stat b{display:block;font-size:18px}
+.verdict{margin-top:12px;padding:12px 14px;border-radius:14px;border:1px solid;font-size:15px}.verdict b{display:block;font-size:17px;margin-bottom:2px}
+.v-buy{border-color:#2fbf71;background:rgba(47,191,113,.12)}.v-wait{border-color:#f5a524;background:rgba(245,165,36,.12)}.v-ott{border-color:#8b8bff;background:rgba(139,139,255,.12)}
+.pchart{width:100%;height:auto;margin-top:12px;background:var(--bg);border-radius:14px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin-top:6px}.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
+.bud{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.bud input[type=range]{flex:1;min-width:160px;accent-color:var(--acc)}
+.dh{margin:20px 0 4px;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.jcard{width:260px;flex:none;scroll-snap-align:start;border-radius:20px;padding:16px;min-height:150px;display:flex;flex-direction:column;justify-content:space-between;background:radial-gradient(120% 100% at 0% 0%,hsl(var(--h) 70% 50%/.55),transparent 65%),var(--bg2);border:1px solid var(--line)}
+.jcard b{font-size:18px;line-height:1.15}.jcard span{font-size:13px;color:#d4d4d8}
+.grid .jcard{width:auto}
+.ph{margin:18px 0 6px;font-size:14px;font-weight:800;color:var(--soft)}
+</style>
+
+<div id="app" aria-live="polite"></div>
+<div id="sheet" role="dialog" aria-modal="true"><div class="scrim" data-act="close"></div><div class="sbox" id="sbox"></div></div>
+<div id="toasts"></div>
+
+<script>
+{
+/* ============ utilities ============ */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hash=s=>{let h=2166136261;for(const ch of String(s)){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0};
+const rnd=s=>(hash(s)%10000)/10000;
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const today=()=>ymd(new Date());
+const toMin=t=>{const[a,b]=(t||'0:0').split(':').map(Number);return a*60+(b||0)};
+const fromMin=m=>{m=((m%1440)+1440)%1440;return`${pad(Math.floor(m/60))}:${pad(m%60)}`};
+const nowMin=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()};
+const hm12=t=>{const m=toMin(t);let h=Math.floor(m/60);const ap=h>=12?'PM':'AM';h=h%12||12;return`${h}:${pad(m%60)} ${ap}`};
+const daysTo=d=>{const[a,b,c]=d.split('-').map(Number);const t=new Date(a,b-1,c);const n=new Date();n.setHours(0,0,0,0);return Math.round((t-n)/864e5)};
+const addDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return ymd(d)};
+const uid=()=>Math.random().toString(36).slice(2,9);
+const fmtT=m=>m>=60?(m%60?`${Math.floor(m/60)} hr ${m%60} min`:`${m/60} hour${m>60?'s':''}`):`${m} minutes`;
+
+const IC={dice:'<rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.3" fill="currentColor"/><circle cx="15" cy="15" r="1.3" fill="currentColor"/><circle cx="15" cy="9" r="1.3" fill="currentColor"/><circle cx="9" cy="15" r="1.3" fill="currentColor"/>',film:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/>',tv:'<rect x="3" y="7" width="18" height="12" rx="2"/><path d="M8 3l4 4 4-4"/>',music:'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',play:'<rect x="2" y="5" width="20" height="14" rx="4"/><path d="M10 9l5 3-5 3z"/>',book:'<path d="M4 4h6a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4zM20 4h-6a3 3 0 0 0-3 3M20 4v14h-7"/>',headphones:'<path d="M3 18v-6a9 9 0 0 1 18 0v6"/><rect x="3" y="14" width="4" height="7" rx="1"/><rect x="17" y="14" width="4" height="7" rx="1"/>',article:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h5"/>',globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',compass:'<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',spark:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',lib:'<path d="M4 4v16M9 4v16M14 4l5 16"/>',bookmark:'<path d="M6 3h12v18l-6-4-6 4z"/>',heart:'<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',check:'<path d="M5 12l5 5 9-10"/>',bell:'<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21a2 2 0 0 0 4 0"/>',search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',plus:'<path d="M12 5v14M5 12h14"/>',back:'<path d="M15 5l-7 7 7 7"/>',ext:'<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',refresh:'<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>',send:'<path d="M4 12l16-8-6 16-3-7z"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',route:'<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h7a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h7"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',dna:'<path d="M7 3c0 6 10 6 10 12s-10 6-10 6M17 3c0 6-10 6-10 12M8 7h8M8 17h8"/>',shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',chev:'<path d="M9 5l7 7-7 7"/>',trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',up:'<path d="M7 11l5-5 5 5M12 6v13"/>',down:'<path d="M7 13l5 5 5-5M12 18V5"/>',ban:'<circle cx="12" cy="12" r="9"/><path d="M6 6l12 12"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'};
+const ic=(n,s=20)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]||''}</svg>`;
+
+/* ============ vocabulary ============ */
+const CATS={movie:{n:'Movies',one:'Movie',i:'film',sh:'poster',done:'Already watched'},series:{n:'TV & Series',one:'Series',i:'tv',sh:'poster',done:'Already watched'},music:{n:'Music',one:'Song',i:'music',sh:'sq',done:'Already listened'},podcast:{n:'Podcasts',one:'Podcast',i:'mic',sh:'sq',done:'Already listened'},youtube:{n:'YouTube',one:'Video',i:'play',sh:'wide',done:'Already watched'},book:{n:'Books',one:'Book',i:'book',sh:'poster',done:'Already read'},article:{n:'Articles',one:'Article',i:'article',sh:'wide',done:'Already read'},audiobook:{n:'Audiobooks',one:'Audiobook',i:'headphones',sh:'sq',done:'Already listened'},doc:{n:'Documentaries',one:'Documentary',i:'globe',sh:'poster',done:'Already watched'}};
+const CK=Object.keys(CATS);
+const INTERESTS='technology automobiles business marketing entrepreneurship finance travel history science space psychology relationships philosophy gaming photography fitness fashion art architecture politics sports food culture spirituality,personal development'.replace(',',' ').split(' ');
+INTERESTS.splice(INTERESTS.indexOf('personal'),2,'personal development');
+const GENRES=['action','adventure','romance','comedy','drama','thriller','mystery','horror','scifi','fantasy','crime','superhero','historical','documentary','psychological'];
+const MUSICG=['bollywood','pop','rock','indie','hiphop','classical','jazz','sufi','electronic','punjabi','instrumental','lofi'];
+const TAGNAME={hp:'Harry Potter',scifi:'Science Fiction',psychological:'Psychological Thriller',hiphop:'Hip-Hop',lofi:'Lo-fi',ai:'AI',f1:'Formula 1',mcu:'Marvel',japan:'Japan',rome:'Ancient Rome','personal development':'Personal Development',comfort:'Feel-good'};
+const TN=t=>TAGNAME[t]||t.replace(/\b\w/g,c=>c.toUpperCase());
+const MOODS=[['happy','Happy'],['romantic','Romantic'],['emotional','Emotional'],['relaxed','Relaxed'],['motivated','Motivated'],['curious','Curious'],['adventurous','Adventurous'],['nostalgic','Nostalgic'],['thrilled','Thrilled'],['low','Feeling low'],['bored','Bored'],['focused','Focused'],['surprise','Surprise me']];
+const MOODN=Object.fromEntries(MOODS);
+const MOODMAP={happy:['happy','comfort'],romantic:['romantic'],emotional:['emotional'],relaxed:['relaxed','comfort'],motivated:['motivated'],curious:['curious'],adventurous:['adventurous'],nostalgic:['nostalgic'],thrilled:['thrilled'],low:['comfort','happy','relaxed'],bored:['thrilled','adventurous','happy'],focused:['focused','curious']};
+const TIMES=[[5,'5 min'],[15,'15 min'],[30,'30 min'],[60,'1 hour'],[120,'2 hours'],[240,'Entire evening']];
+const LANGS=[['en','English'],['hi','Hindi'],['pa','Punjabi'],['ta','Tamil'],['te','Telugu'],['bn','Bengali'],['mr','Marathi'],['ur','Urdu'],['ko','Korean'],['ja','Japanese'],['es','Spanish'],['de','German']];
+const LN=Object.fromEntries(LANGS);
+const GOALS=[['entertainment','Find better entertainment'],['gems','Discover hidden gems'],['learn','Learn new things'],['grow','Grow professionally'],['read','Read more books'],['cultures','Explore different cultures'],['informed','Stay informed'],['productivity','Improve productivity'],['inspire','Find inspiration'],['hobbies','Develop new hobbies'],['relax','Relax and unwind']];
+const PUBS=['Paul Graham essays','Wait But Why','The Atlantic','Stratechery','The Technium','NASA Science','Collaborative Fund'];
+const NSLOTS=[['morning','Morning'],['commute','During commute'],['lunch','Lunch break'],['evening','Evening'],['bedtime','Before bedtime'],['weekends','Weekends'],['events','Upcoming plans'],['releases','New releases']];
+const MODES=[['car','I drive'],['metro','Metro / train'],['bus','Bus'],['cab','Cab (passenger)'],['bike','Walk or cycle'],['wfh','Work from home']];
+
+/* ============ sample catalogue (real titles; durations approximate) ============ */
+const RAW={
+movie:[
+['m1','Interstellar','Christopher Nolan',2014,169,'en','scifi space science drama','curious emotional adventurous','Explorers cross a wormhole to find humanity a new home, while time slips away from the family left behind.'],
+['m2','Inception','Christopher Nolan',2010,148,'en','scifi thriller psychological action','thrilled curious','A thief who steals secrets from dreams is hired to plant an idea instead.'],
+['m3','Arrival','Denis Villeneuve',2016,116,'en','scifi drama science','curious emotional','A linguist tries to understand visitors whose language reshapes how she experiences time.'],
+['m4','Zindagi Na Milegi Dobara','Zoya Akhtar',2011,155,'hi','comedy drama travel adventure relationships','happy adventurous relaxed comfort','Three friends on a road trip through Spain face their fears one adventure at a time.'],
+['m5','3 Idiots','Rajkumar Hirani',2009,170,'hi','comedy drama','happy motivated emotional comfort','Two friends search for the classmate who taught them to chase excellence, not marks.'],
+['m6','Andhadhun','Sriram Raghavan',2018,139,'hi','thriller crime mystery comedy','thrilled','A pianist who pretends to be blind witnesses something he should not have seen.'],
+['m7','The Lunchbox','Ritesh Batra',2013,104,'hi','romance drama food','romantic relaxed emotional','A mistaken tiffin delivery in Mumbai starts a quiet exchange of letters between strangers.',{gem:1}],
+['m8','Your Name','Makoto Shinkai',2016,106,'ja','romance fantasy culture japan','romantic emotional','Two teenagers in different corners of Japan mysteriously begin swapping lives.'],
+['m9','Spirited Away','Hayao Miyazaki',2001,125,'ja','fantasy adventure culture art japan','nostalgic adventurous happy','A girl trapped in a world of spirits works in a bathhouse to save her parents.'],
+['m10','Lost in Translation','Sofia Coppola',2003,102,'en','drama romance travel culture japan','relaxed romantic','Two Americans adrift in Tokyo form an unlikely, tender friendship.'],
+['m11','Parasite','Bong Joon Ho',2019,132,'ko','thriller drama crime','thrilled','A struggling family cons its way into a wealthy household, with startling consequences.'],
+['m12','Before Sunrise','Richard Linklater',1995,101,'en','romance drama travel philosophy relationships','romantic nostalgic','Two strangers spend one night walking and talking through Vienna.'],
+['m13','Gone Girl','David Fincher',2014,149,'en','psychological thriller mystery crime','thrilled','When his wife disappears, a husband becomes the prime suspect in a media storm.'],
+['m14','Kahaani','Sujoy Ghosh',2012,122,'hi','thriller mystery','thrilled','A pregnant woman searches Kolkata for her missing husband during Durga Puja.'],
+['m15','The Social Network','David Fincher',2010,120,'en','drama technology business entrepreneurship','motivated curious','The founding of Facebook, told through the lawsuits that followed it.'],
+['m16','Avengers: Infinity War','Anthony & Joe Russo',2018,149,'en','superhero action scifi mcu','thrilled adventurous','The Avengers make a final stand against Thanos and the Infinity Stones.'],
+['m17','Avengers: Endgame','Anthony & Joe Russo',2019,181,'en','superhero action scifi mcu','thrilled emotional','The surviving heroes attempt one last plan to undo the snap.'],
+['m18','Captain America: Civil War','Anthony & Joe Russo',2016,147,'en','superhero action mcu','thrilled','A government oversight act splits the Avengers into two camps.'],
+['m19','X-Men: Days of Future Past','Bryan Singer',2014,132,'en','superhero action scifi mcu','thrilled','Wolverine is sent back to 1973 to stop the event that dooms mutants.'],
+['m20','Rush','Ron Howard',2013,123,'en','sports drama automobiles f1 historical','thrilled motivated','The 1976 Formula 1 rivalry between James Hunt and Niki Lauda.'],
+['m21','Ford v Ferrari','James Mangold',2019,152,'en','sports drama automobiles historical','motivated thrilled','A designer and a driver build a Ford to beat Ferrari at Le Mans in 1966.'],
+['m22','Perfect Days','Wim Wenders',2023,124,'ja','drama culture philosophy japan','relaxed emotional','A Tokyo toilet cleaner finds richness in routine, music and small pleasures.',{gem:1}],
+['m23','Tumbbad','Rahi Anil Barve',2018,104,'hi','horror fantasy mystery','thrilled','A family\'s greed for a cursed treasure spans generations in rural Maharashtra.',{gem:1}],
+['m24','Dil Chahta Hai','Farhan Akhtar',2001,183,'hi','comedy drama romance relationships','happy nostalgic comfort','Three college friends drift apart and find their way back as adulthood begins.'],
+['m25','Jab We Met','Imtiaz Ali',2007,138,'hi','romance comedy travel','romantic happy comfort','A heartbroken businessman meets a chatterbox on a train, and his life changes course.'],
+['m26','The Martian','Ridley Scott',2015,144,'en','scifi space science adventure','happy motivated curious','An astronaut stranded on Mars uses science and humour to survive.'],
+['m27','Moneyball','Bennett Miller',2011,133,'en','sports drama business','motivated','A baseball manager uses data to compete against richer teams.'],
+['m28','Ratatouille','Brad Bird',2007,111,'en','comedy food art','happy comfort','A rat with a gift for cooking teams up with a kitchen boy in Paris.'],
+['m29','Gladiator','Ridley Scott',2000,155,'en','historical action drama rome','thrilled','A betrayed Roman general fights his way back through the arena.'],
+['m30','The Big Short','Adam McKay',2015,130,'en','finance drama comedy','curious','A handful of outsiders see the 2008 housing crash coming and bet against it.'],
+['m31','Her','Spike Jonze',2013,126,'en','romance scifi technology ai','romantic emotional','A lonely writer falls for an operating system with a voice and a mind of its own.'],
+['m32','Ex Machina','Alex Garland',2014,108,'en','scifi psychological technology ai','curious thrilled','A programmer is invited to test whether a humanoid AI is truly conscious.'],
+['m33','Laapataa Ladies','Kiran Rao',2024,124,'hi','comedy drama','happy comfort','Two brides get swapped on a train, setting off a warm, funny search.',{gem:1}],
+['h1','Harry Potter and the Philosopher\'s Stone','Chris Columbus',2001,152,'en','fantasy adventure hp','adventurous happy nostalgic comfort','An orphaned boy learns he is a wizard and starts at Hogwarts. (US title: Sorcerer\'s Stone.)'],
+['h2','Harry Potter and the Chamber of Secrets','Chris Columbus',2002,161,'en','fantasy adventure mystery hp','adventurous nostalgic','A hidden chamber reopens and students start turning to stone.'],
+['h3','Harry Potter and the Prisoner of Azkaban','Alfonso Cuarón',2004,142,'en','fantasy adventure mystery hp','adventurous nostalgic','An escaped prisoner seems to be coming for Harry — the darkest, most stylish early film.'],
+['h4','Harry Potter and the Goblet of Fire','Mike Newell',2005,157,'en','fantasy adventure hp','thrilled adventurous','Harry is entered into a deadly tournament he never signed up for.'],
+['h5','Harry Potter and the Order of the Phoenix','David Yates',2007,138,'en','fantasy adventure hp','thrilled','Nobody believes Voldemort is back, so the students start training themselves.'],
+['h6','Harry Potter and the Half-Blood Prince','David Yates',2009,153,'en','fantasy adventure hp','emotional thrilled','An old textbook and Voldemort\'s past lead to the series\' biggest turn.'],
+['h7','Harry Potter and the Deathly Hallows: Part 1','David Yates',2010,146,'en','fantasy adventure hp','emotional thrilled','On the run, the trio hunts for the pieces of Voldemort\'s soul.'],
+['h8','Harry Potter and the Deathly Hallows: Part 2','David Yates',2011,130,'en','fantasy adventure hp','thrilled emotional','The battle of Hogwarts and the end of the saga.'],
+['m34','Rocket Singh: Salesman of the Year','Shimit Amin',2009,156,'hi','comedy drama business marketing','motivated','An honest salesman starts a company from inside his employer\'s office.',{gem:1}]],
+series:[
+['s1','Panchayat','TVF · Deepak Kumar Mishra',2020,35,'hi','comedy drama','relaxed happy comfort','An engineering graduate takes a job as secretary of a remote village panchayat.'],
+['s2','Kota Factory','TVF · Raghav Subbu',2019,40,'hi','drama','motivated nostalgic','Students in Kota navigate the pressure of IIT entrance coaching.'],
+['s3','Scam 1992','Hansal Mehta',2020,50,'hi','drama finance crime historical','thrilled','The rise and fall of stockbroker Harshad Mehta.'],
+['s4','Dark','Baran bo Odar & Jantje Friese',2017,55,'de','scifi mystery thriller','thrilled curious','A child\'s disappearance exposes a time-travel knot binding four families.'],
+['s5','Breaking Bad','Vince Gilligan',2008,47,'en','crime drama thriller','thrilled','A chemistry teacher turns to making drugs and becomes someone else entirely.'],
+['s6','Formula 1: Drive to Survive','Netflix · Box to Box Films',2019,40,'en','sports automobiles documentary f1','thrilled','Behind the scenes of the teams and drivers fighting through an F1 season.'],
+['s7','Ted Lasso','Bill Lawrence, Jason Sudeikis et al.',2020,35,'en','comedy sports drama','happy motivated comfort','An American football coach takes over an English football club with relentless kindness.'],
+['s8','Shōgun','Rachel Kondo & Justin Marks',2024,60,'ja','historical drama culture japan','thrilled','Power struggles in feudal Japan, seen through a stranded English navigator.'],
+['s9','Mindhunter','Joe Penhall',2017,55,'en','crime psychological thriller psychology','thrilled curious','FBI agents in the 1970s interview killers to understand how they think.'],
+['s10','Severance','Dan Erickson',2022,50,'en','scifi mystery psychological','thrilled curious','Office workers have their work and home memories surgically separated.'],
+['s11','Delhi Crime','Richie Mehta',2019,50,'hi','crime drama','emotional','Delhi Police race to solve a brutal case under intense public pressure.'],
+['s12','Rocket Boys','Abhay Pannu',2022,45,'hi','historical science drama','motivated','The story of Homi Bhabha and Vikram Sarabhai building India\'s science programmes.',{gem:1}],
+['s13','Gullak','TVF',2019,30,'hi','comedy drama','nostalgic comfort happy','Everyday moments of a small-town middle-class family.',{gem:1}],
+['s14','The Office (US)','Greg Daniels',2005,22,'en','comedy','happy comfort','A mockumentary about the employees of a paper company in Scranton.'],
+['s15','Midnight Diner: Tokyo Stories','Joji Matsuoka',2016,24,'ja','food drama culture japan','relaxed','A late-night Tokyo diner and the regulars who bring their stories to it.',{gem:1}],
+['s16','Silicon Valley','Mike Judge',2014,28,'en','comedy technology entrepreneurship','happy','A coder and his friends try to turn a compression algorithm into a company.'],
+['s17','Loki','Michael Waldron',2021,50,'en','superhero scifi mcu','thrilled curious','The god of mischief is pulled into a bureaucracy that polices the timeline.']],
+doc:[
+['d1','Jiro Dreams of Sushi','David Gelb',2011,81,'ja','food culture documentary japan','relaxed curious','An 85-year-old sushi master and the pursuit of doing one thing perfectly.'],
+['d2','Our Planet','Narrated by David Attenborough',2019,50,'en','science documentary','relaxed curious','The natural world at its most spectacular, and what threatens it.',{eps:1}],
+['d3','The Social Dilemma','Jeff Orlowski',2020,94,'en','technology psychology documentary','curious','Tech insiders explain how social platforms are designed to hold our attention.'],
+['d4','Free Solo','Elizabeth Chai Vasarhelyi & Jimmy Chin',2018,100,'en','sports adventure documentary','thrilled motivated','Alex Honnold attempts to climb El Capitan without ropes.'],
+['d5','Senna','Asif Kapadia',2010,106,'en','sports automobiles f1 historical documentary','emotional thrilled','The life and rivalry of Formula 1 champion Ayrton Senna, told in archive footage.'],
+['d6','Cosmos: A Spacetime Odyssey','Hosted by Neil deGrasse Tyson',2014,44,'en','space science documentary','curious','A journey through the universe and the people who figured out how it works.',{eps:1}],
+['d7','Abstract: The Art of Design','Netflix',2017,45,'en','art architecture marketing documentary','curious motivated','Profiles of designers in illustration, architecture, typography and more.',{eps:1}],
+['d8','Art & Copy','Doug Pray',2009,89,'en','marketing business documentary','motivated curious','Some of advertising\'s most influential creatives on how great campaigns happen.',{gem:1}],
+['d9','Salt Fat Acid Heat','Samin Nosrat',2018,45,'en','food travel culture documentary japan','happy curious','A cook travels the world to explain the four elements of good cooking.',{eps:1}],
+['d10','The Last Dance','Jason Hehir',2020,50,'en','sports documentary','motivated thrilled','Michael Jordan and the Chicago Bulls\' final championship season.',{eps:1}],
+['d11','AlphaGo','Greg Kohs',2017,90,'en','technology ai science documentary','curious thrilled','DeepMind\'s AI takes on Go champion Lee Sedol.',{gem:1}],
+['d12','The Elephant Whisperers','Kartiki Gonsalves',2022,41,'ta','documentary culture','emotional relaxed','A couple in Tamil Nadu raise an orphaned baby elephant.',{gem:1}]],
+music:[
+['mu1','Kun Faya Kun','A.R. Rahman, Javed Ali, Mohit Chauhan',2011,8,'hi','sufi bollywood spirituality','relaxed emotional focused','A devotional high point from the Rockstar soundtrack.'],
+['mu2','Ilahi','Arijit Singh · Pritam',2013,4,'hi','bollywood travel','happy adventurous','A wanderlust anthem from Yeh Jawaani Hai Deewani.',{x:'drive'}],
+['mu3','Agar Tum Saath Ho','Alka Yagnik, Arijit Singh · A.R. Rahman',2015,6,'hi','bollywood','emotional romantic','A slow, aching duet from Tamasha.'],
+['mu4','cold/mess','Prateek Kuhad',2018,4,'en','indie','romantic emotional relaxed','A gentle indie ballad from one of India\'s best-loved songwriters.'],
+['mu5','Brown Munde','AP Dhillon, Gurinder Gill, Shinda Kahlon',2020,4,'pa','punjabi hiphop','happy thrilled motivated','A swaggering Punjabi hit made for loud speakers.',{x:'drive'}],
+['mu6','Excuses','AP Dhillon, Gurinder Gill',2020,3,'pa','punjabi pop','romantic relaxed','Smooth Punjabi pop for an easy drive.',{x:'drive'}],
+['mu7','Blinding Lights','The Weeknd',2019,3,'en','pop electronic','thrilled happy motivated','Synth-driven pop with a night-drive pulse.',{x:'drive'}],
+['mu8','Time','Hans Zimmer',2010,5,'xx','instrumental classical','focused emotional','The closing theme from Inception, built slowly to a huge finish.'],
+['mu9','Cornfield Chase','Hans Zimmer',2014,2,'xx','instrumental space','focused curious','The organ-led theme from Interstellar.'],
+['mu10','Merry-Go-Round of Life','Joe Hisaishi',2004,5,'xx','instrumental classical japan','nostalgic relaxed','The waltz from Howl\'s Moving Castle.'],
+['mu11','Plastic Love','Mariya Takeuchi',1984,5,'ja','pop japan','nostalgic relaxed','A Japanese city-pop classic that found a second life online.',{gem:1,x:'drive'}],
+['mu12','Weightless','Marconi Union',2011,8,'xx','instrumental electronic','relaxed','Ambient music made to slow everything down.'],
+['mu13','Clair de Lune','Claude Debussy',1905,5,'xx','classical instrumental','relaxed nostalgic','The famous moonlit piano piece from Suite bergamasque.'],
+['mu14','Take Five','The Dave Brubeck Quartet',1959,5,'xx','jazz instrumental','focused relaxed','The cool-jazz standard in 5/4 time.'],
+['mu15','Zinda','Siddharth Mahadevan · Shankar–Ehsaan–Loy',2013,4,'hi','bollywood rock fitness','motivated thrilled','The training anthem from Bhaag Milkha Bhaag.'],
+['mu16','Lose Yourself','Eminem',2002,5,'en','hiphop','motivated thrilled','One shot, one opportunity — a workout staple.'],
+['mu17','Midnight City','M83',2011,4,'en','electronic indie','nostalgic thrilled','Glowing synths made for late-night roads.',{x:'drive'}],
+['mu18','Nightcall','Kavinsky',2010,4,'en','electronic','relaxed nostalgic','Dark synthwave, the sound of a city at 2 a.m.',{x:'drive',gem:1}],
+['mu19','Afreen Afreen','Rahat Fateh Ali Khan & Momina Mustehsan',2016,6,'ur','sufi','romantic relaxed','A Coke Studio Pakistan take on the Nusrat Fateh Ali Khan classic.'],
+['mu20','Kho Gaye Hum Kahan','Jasleen Royal & Prateek Kuhad',2016,4,'hi','indie bollywood','romantic relaxed','A soft duet from Baar Baar Dekho.'],
+['mu21','Tum Se Hi','Mohit Chauhan · Pritam',2007,5,'hi','bollywood','romantic nostalgic','The love song from Jab We Met.'],
+['mu22','Eye of the Tiger','Survivor',1982,4,'en','rock fitness','motivated','The original training-montage anthem.'],
+['mu23','Bohemian Rhapsody','Queen',1975,6,'en','rock','nostalgic thrilled','Six minutes, four movements, no chorus — still a sing-along.',{x:'drive'}],
+['mu24','lofi hip hop radio – beats to relax/study to','Lofi Girl',2020,60,'xx','lofi instrumental','focused relaxed','The long-running study stream with the girl at her desk.']],
+podcast:[
+['p1','Hidden Brain','Shankar Vedantam',2015,50,'en','psychology science relationships','curious','The unconscious patterns that drive human behaviour.'],
+['p2','How I Built This','Guy Raz',2016,60,'en','entrepreneurship business','motivated curious','Founders tell the messy stories behind their companies.'],
+['p3','Acquired','Ben Gilbert & David Rosenthal',2015,180,'en','business technology finance','curious','Deep histories of great companies, episode by episode.'],
+['p4','Figuring Out','Raj Shamani',2020,75,'hi','entrepreneurship business personal development','motivated','Long conversations with Indian founders, creators and experts.'],
+['p5','The Seen and the Unseen','Amit Varma',2019,150,'en','politics culture history finance','curious','Long-form conversations on India\'s economics, politics and society.',{gem:1}],
+['p6','Freakonomics Radio','Stephen J. Dubner',2010,45,'en','finance psychology','curious','The hidden side of everything, explained with economics.'],
+['p7','Cautionary Tales','Tim Harford',2019,40,'en','history psychology','curious thrilled','True stories of disaster, and what they teach about how we think.',{gem:1}],
+['p8','StarTalk','Neil deGrasse Tyson',2009,50,'en','space science','curious happy','Space, science and pop culture with a sense of humour.'],
+['p9','Huberman Lab','Andrew Huberman',2021,120,'en','fitness science personal development','focused curious','Neuroscience applied to sleep, focus, fitness and habits.'],
+['p10','Lenny\'s Podcast','Lenny Rachitsky',2022,75,'en','business technology marketing','motivated curious','Product, growth and career lessons from operators.'],
+['p11','F1: Beyond the Grid','Tom Clarkson',2018,45,'en','sports automobiles f1','curious','Long interviews with Formula 1 drivers and team bosses.'],
+['p12','The Diary of a CEO','Steven Bartlett',2017,90,'en','entrepreneurship personal development psychology','motivated','Candid conversations about success, failure and the mind.'],
+['p13','Marketing Against the Grain','Kipp Bodnar & Kieran Flanagan',2022,40,'en','marketing business','motivated curious','Two marketers on growth, brand and what is working now.'],
+['p14','Revisionist History','Malcolm Gladwell',2016,40,'en','history culture','curious','Overlooked and misunderstood moments, revisited.'],
+['p15','Hard Fork','Kevin Roose & Casey Newton',2022,60,'en','technology ai','curious','A weekly look at the future of technology, especially AI.'],
+['p16','Paisa Vaisa','Anupam Gupta',2016,30,'en','finance','focused curious','Personal finance for Indians, explained without jargon.',{gem:1}],
+['p17','The Ranveer Show','Ranveer Allahbadia',2019,70,'hi','spirituality personal development culture','motivated curious','Conversations on growth, spirituality and Indian culture.']],
+youtube:[
+['y1','Black holes, explained','Kurzgesagt – In a Nutshell',2015,10,'en','science space','curious','Animated science explainers; their black-hole videos are a perfect entry point.',{q:'Kurzgesagt black holes'}],
+['y2','Relativity and time, made visual','Veritasium',2020,18,'en','science space','curious','Physics explained through experiments and careful visuals.',{q:'Veritasium relativity time'}],
+['y3','Explainers on India and the world','Dhruv Rathee',2018,20,'hi','politics history culture','curious','Hindi explainers on current affairs and history.',{q:'Dhruv Rathee explained'}],
+['y4','Productivity, practically','Ali Abdaal',2019,15,'en','productivity personal development','motivated focused','Evidence-based productivity and learning habits.',{q:'Ali Abdaal productivity'}],
+['y5','Maps that explain the world','Johnny Harris',2020,20,'en','politics history travel','curious','Geopolitics and history told through maps and travel.',{q:'Johnny Harris maps explained'}],
+['y6','Why the world works this way','Wendover Productions',2017,20,'en','business travel technology','curious','How logistics, airlines and infrastructure really work.',{q:'Wendover Productions'}],
+['y7','Japan, street level','Paolo fromTOKYO',2019,15,'en','travel culture food japan','curious happy','Everyday Japan: neighbourhoods, food and how things work.',{q:'Paolo fromTOKYO Japan'}],
+['y8','Travel guides to Japan','Abroad in Japan (Chris Broad)',2018,20,'en','travel culture food japan','happy adventurous','Funny, well-made Japan travel guides beyond Tokyo.',{q:'Abroad in Japan travel guide'}],
+['y9','Tech and EV reviews','Marques Brownlee (MKBHD)',2020,15,'en','technology automobiles','curious','Crisp reviews of gadgets and electric cars.',{q:'MKBHD review'}],
+['y10','Branding and design thinking','The Futur',2018,25,'en','marketing art business','motivated curious','Chris Do and team on branding, pricing and creative business.',{q:'The Futur branding'}],
+['y11','Formula 1, explained','Chain Bear',2018,12,'en','sports automobiles f1','curious','Clear animated explainers on F1 rules, tyres and strategy.',{q:'Chain Bear F1 explained'}],
+['y12','How neural networks learn','3Blue1Brown',2017,20,'en','technology ai science','curious focused','Beautifully animated maths behind machine learning.',{q:'3Blue1Brown neural networks'}],
+['y13','Brand case studies from India','Think School',2021,18,'en','business marketing','curious','Indian business and brand strategies broken down.',{q:'Think School case study'}],
+['y14','Learn Japanese for travel','Japanese Ammo with Misa',2016,15,'en','culture japan','focused','Grammar and phrases explained clearly for beginners.',{q:'Japanese Ammo with Misa beginner'}],
+['y15','MCU recaps and breakdowns','New Rockstars',2019,20,'en','superhero mcu','thrilled','Detailed Marvel breakdowns — handy before a new release.',{q:'New Rockstars MCU recap'}],
+['y16','AI research, in minutes','Two Minute Papers',2018,6,'en','ai technology science','curious','Short, enthusiastic summaries of new AI research.',{q:'Two Minute Papers'}],
+['y17','The fall of the Roman Republic','Historia Civilis',2017,20,'en','history rome','curious','Precise, animated histories of Rome.',{q:'Historia Civilis Roman Republic'}]],
+book:[
+['b1','Contagious','Jonah Berger',2013,30,'en','marketing psychology','curious','Why some ideas, products and messages catch on.',{pages:256}],
+['b2','Influence','Robert B. Cialdini',1984,30,'en','psychology marketing','curious','The classic on the principles of persuasion.',{pages:320}],
+['b3','This Is Marketing','Seth Godin',2018,30,'en','marketing','motivated','Marketing as serving a specific group of people well.',{pages:288}],
+['b4','Alchemy','Rory Sutherland',2019,30,'en','marketing psychology','curious happy','Why illogical ideas often work better than logical ones.',{pages:368,gem:1}],
+['b5','Positioning','Al Ries & Jack Trout',1981,30,'en','marketing business','focused','The battle for a place in the customer\'s mind.',{pages:213}],
+['b6','Atomic Habits','James Clear',2018,30,'en','personal development productivity','motivated focused','Small, repeatable changes that compound.',{pages:320}],
+['b7','Sapiens','Yuval Noah Harari',2011,30,'en','history science culture','curious','A brief history of humankind, from foragers to algorithms.',{pages:443}],
+['b8','The Psychology of Money','Morgan Housel',2020,30,'en','finance psychology','curious','How behaviour, not maths, decides most money outcomes.',{pages:256}],
+['b9','Shoe Dog','Phil Knight',2016,30,'en','entrepreneurship business','motivated','The founder of Nike on the early, desperate years.',{pages:386}],
+['b10','Project Hail Mary','Andy Weir',2021,30,'en','scifi space science fiction','happy curious thrilled','A lone astronaut wakes up with no memory and a mission to save Earth.',{pages:476}],
+['b11','A Brief History of Time','Stephen Hawking',1988,30,'en','space science','curious','Black holes, the big bang and the nature of time, for everyone.',{pages:212}],
+['b12','Ikigai','Héctor García & Francesc Miralles',2016,30,'en','personal development culture philosophy japan','relaxed','Lessons on purpose and longevity from Okinawa.',{pages:208}],
+['b13','Norwegian Wood','Haruki Murakami',1987,30,'ja','fiction romance culture japan','emotional nostalgic','A student in late-1960s Tokyo remembers love and loss.',{pages:296}],
+['b14','Thinking, Fast and Slow','Daniel Kahneman',2011,30,'en','psychology','focused curious','The two systems that shape how we decide.',{pages:499}],
+['b15','The Midnight Library','Matt Haig',2020,30,'en','fiction philosophy','emotional comfort','A library between life and death holds every life you could have lived.',{pages:288}],
+['b16','Meditations','Marcus Aurelius',180,30,'en','philosophy history rome','relaxed focused','A Roman emperor\'s private notes on living well.',{pages:254}],
+['b17','SPQR','Mary Beard',2015,30,'en','history rome','curious','A history of ancient Rome from its origins to AD 212.',{pages:608}],
+['b18','Life 3.0','Max Tegmark',2017,30,'en','ai technology','curious','What AI could mean for work, war, justice and meaning.',{pages:384}],
+['b19','The Black Hole War','Leonard Susskind',2008,30,'en','space science','curious','A physicist\'s account of his debate with Stephen Hawking.',{pages:470,gem:1}],
+['b20','How to Build a Car','Adrian Newey',2017,30,'en','automobiles sports f1','curious','The F1 designer\'s career told through the cars he built.',{pages:384,gem:1}],
+['b21','Before the Coffee Gets Cold','Toshikazu Kawaguchi',2015,30,'ja','fiction culture japan','emotional comfort','A Tokyo café lets customers travel back in time — with rules.',{pages:272}],
+['b22','Let\'s Talk Money','Monika Halan',2018,30,'en','finance','focused','A practical personal-finance system for Indian households.',{pages:232,gem:1}],
+['b23','The God of Small Things','Arundhati Roy',1997,30,'en','fiction culture','emotional','Twins in Kerala and the rules about who should be loved.',{pages:340}],
+['b24','Ogilvy on Advertising','David Ogilvy',1983,30,'en','marketing','focused','Timeless advice from the father of modern advertising.',{pages:224}],
+['b25','The Silent Patient','Alex Michaelides',2019,30,'en','fiction thriller psychological','thrilled','A woman shoots her husband and never speaks again.',{pages:336}]],
+audiobook:[
+['a1','Project Hail Mary','Andy Weir · narrated by Ray Porter',2021,30,'en','scifi space science fiction','happy thrilled','A celebrated narration of a science-heavy survival story.',{total:'~16 hr'}],
+['a2','Born a Crime','Trevor Noah · narrated by the author',2016,30,'en','culture comedy','happy emotional','Growing up mixed-race in apartheid South Africa, read by the author.',{total:'~9 hr'}],
+['a3','Atomic Habits','James Clear · narrated by the author',2018,30,'en','personal development productivity','motivated','The habits book, in the author\'s own voice.',{total:'~5.5 hr'}],
+['a4','Shoe Dog','Phil Knight · narrated by Norbert Leo Butz',2016,30,'en','entrepreneurship business','motivated','The Nike founding story, well suited to long drives.',{total:'~13 hr'}],
+['a5','Sapiens','Yuval Noah Harari · narrated by Derek Perkins',2015,30,'en','history science','curious','Human history, chapter by commute-sized chapter.',{total:'~15 hr'}],
+['a6','The Psychology of Money','Morgan Housel · narrated by Chris Hill',2020,30,'en','finance psychology','curious','Short chapters that work well on short trips.',{total:'~6 hr'}],
+['a7','The Hitchhiker\'s Guide to the Galaxy','Douglas Adams · narrated by Stephen Fry',2005,30,'en','scifi comedy','happy comfort','Absurd, warm and very British.',{total:'~6 hr'}]],
+article:[
+['ar1','How to Do Great Work','Paul Graham',2023,45,'en','personal development philosophy','motivated focused','A long essay on curiosity, taste and choosing what to work on.',{pub:'Paul Graham essays',url:'https://paulgraham.com/greatwork.html'}],
+['ar2','Maker\'s Schedule, Manager\'s Schedule','Paul Graham',2009,5,'en','productivity business','focused','Why meetings cost makers far more than managers.',{pub:'Paul Graham essays',url:'https://paulgraham.com/makersschedule.html'}],
+['ar3','Do Things that Don\'t Scale','Paul Graham',2013,15,'en','entrepreneurship business','motivated','Why startups should do unscalable things early.',{pub:'Paul Graham essays',url:'https://paulgraham.com/ds.html'}],
+['ar4','The AI Revolution: The Road to Superintelligence','Tim Urban',2015,30,'en','ai technology','curious','An illustrated long read on where AI might be heading.',{pub:'Wait But Why',url:'https://waitbutwhy.com/2015/01/artificial-intelligence-revolution-1.html'}],
+['ar5','The Tail End','Tim Urban',2015,6,'en','philosophy relationships','emotional','A short, visual piece on how much time we really have with the people we love.',{pub:'Wait But Why',url:'https://waitbutwhy.com/2015/12/the-tail-end.html'}],
+['ar6','Is Google Making Us Stupid?','Nicholas Carr',2008,20,'en','technology psychology','curious','What the internet may be doing to our attention.',{pub:'The Atlantic',url:'https://www.theatlantic.com/magazine/archive/2008/07/is-google-making-us-stupid/306868/'}],
+['ar7','1,000 True Fans','Kevin Kelly',2008,12,'en','marketing entrepreneurship art','motivated','Why a creator needs a thousand true fans, not millions.',{pub:'The Technium',url:'https://kk.org/thetechnium/1000-true-fans/'}],
+['ar8','Aggregation Theory','Ben Thompson',2015,15,'en','business technology marketing','curious','How internet platforms win by owning the customer relationship.',{pub:'Stratechery',url:'https://stratechery.com/2015/aggregation-theory/'}],
+['ar9','The Psychology of Money (original essay)','Morgan Housel',2018,25,'en','finance psychology','curious','The essay that became the book, on behaviour and money.',{pub:'Collaborative Fund',url:'https://collabfund.com/blog/the-psychology-of-money/'}],
+['ar10','Black Holes','NASA Science',2024,8,'en','space science','curious','NASA\'s explainer on what black holes are and how we study them.',{pub:'NASA Science',url:'https://science.nasa.gov/universe/black-holes/'}],
+['ar11','Marvel Cinematic Universe','Wikipedia',2024,20,'en','superhero mcu','curious','A reference overview of the films, phases and timeline.',{pub:'Wikipedia',url:'https://en.wikipedia.org/wiki/Marvel_Cinematic_Universe'}],
+['ar12','Japan travel planning','Japan National Tourism Organization',2024,10,'en','travel culture japan','curious adventurous','The official tourism site for planning a trip to Japan.',{pub:'JNTO',url:'https://www.japan.travel/en/'}]]};
+
+const ITEMS=[];
+for(const[c,rows]of Object.entries(RAW))for(const r of rows){const[id,t,by,y,m,l,g,md,d,ex]=r;ITEMS.push(Object.assign({id,c,t,by,y,m,l,g:g.split(' ').map(x=>x==='personal'?'':x).filter(Boolean),md:md.split(' '),d},ex||{}))}
+ITEMS.forEach(i=>{if(/personal development/.test(RAW[i.c].find(r=>r[0]===i.id)[6]))i.g=i.g.filter(x=>x!=='development').concat('personal development')});
+const BY=Object.fromEntries(ITEMS.map(i=>[i.id,i]));
+/* IMDb user ratings, read from each title's IMDb page on 8 Dec 2026. Ratings change over time. */
+const IMDB_DATE='8 Dec 2026';
+'m1 tt0816692 8.7|m2 tt1375666 8.8|m3 tt2543164 7.9|m4 tt1562872 8.2|m5 tt1187043 8.4|m6 tt8108198 8.2|m7 tt2350496 7.8|m8 tt5311514 8.4|m9 tt0245429 8.6|m10 tt0335266 7.7|m11 tt6751668 8.5|m12 tt0112471 8.1|m13 tt2267998 8.1|m14 tt1821480 8.1|m15 tt1285016 7.8|m16 tt4154756 8.4|m17 tt4154796 8.4|m18 tt3498820 7.8|m19 tt1877832 7.9|m20 tt1979320 8.1|m21 tt1950186 8.1|m22 tt27503384 7.9|m23 tt8239946 8.2|m24 tt0292490 8.0|m25 tt1093370 7.9|m26 tt3659388 8.0|m27 tt1210166 7.6|m28 tt0382932 8.1|m29 tt0172495 8.5|m30 tt1596363 7.8|m31 tt1798709 8.0|m32 tt0470752 7.7|m33 tt21626284 8.3|m34 tt1434447 7.5|s1 tt12004706 9.0|s2 tt9432978 9.0|s3 tt12392504 9.2|s4 tt5753856 8.7|s5 tt0903747 9.5|s6 tt8289930 8.5|s7 tt10986410 8.7|s8 tt2788316 8.6|s9 tt5290382 8.6|s10 tt11280740 8.6|s11 tt9398466 8.5|s12 tt13868972 8.8|s13 tt10530900 9.0|s14 tt0386676 9.0|s15 tt6150576 8.4|s16 tt2575988 8.5|s17 tt9140554 8.2|d1 tt1772925 7.8|d2 tt9253866 9.2|d3 tt11464826 7.6|d4 tt7775622 8.1|d5 tt1424432 8.4|d6 tt2395695 9.2|d7 tt6333098 8.3|d8 tt1333631 6.8|d9 tt8772088 7.7|d10 tt8420184 9.0|d11 tt6700846 7.8|d12 tt23628262 7.5|h1 tt0241527 7.7|h2 tt0295297 7.5|h3 tt0304141 7.9|h4 tt0330373 7.7|h5 tt0373889 7.5|h6 tt0417741 7.6|h7 tt0926084 7.7|h8 tt1201607 8.1'.split('|').forEach(x=>{const[id,tt,r]=x.split(' ');if(BY[id]){BY[id].imdb=tt;BY[id].r=+r}});
+
+ITEMS.forEach(i=>i.x=ctxOf(i));
+function ctxOf(i){const x=new Set((i.x||'').split(' ').filter(Boolean));const md=i.md,has=a=>md.some(m=>a.includes(m));
+ if(i.c==='music'){if(has(['happy','relaxed','nostalgic']))x.add('morning');if(has(['motivated','thrilled']))x.add('workout');if(has(['relaxed','focused']))x.add('bed');if(has(['focused']))x.add('focus');x.add('commute');if(!has(['focused'])||i.m<10)x.add('drive')}
+ if(i.c==='podcast'||i.c==='audiobook'){x.add('commute');x.add('drive');x.add('workout')}
+ if(i.c==='audiobook'||i.c==='book')x.add('bed');
+ if(i.c==='book')x.add('commute');
+ if(i.c==='article'){x.add('commute');if(i.m<=20){x.add('lunch');x.add('morning')}if(i.m<=12)x.add('bed')}
+ if(i.c==='youtube'&&i.m<=20){x.add('lunch');x.add('commute')}
+ if(['movie','series','doc'].includes(i.c)){x.add('evening');x.add('weekend')}
+ return[...x]}
+const AUDIO=['music','podcast','audiobook'];
+const CONSUMED=['movie','book','doc','audiobook','series','article'];
+const dur=i=>{switch(i.c){case'movie':return`${Math.floor(i.m/60)}h ${pad(i.m%60)}m`;case'series':return`~${i.m} min episodes`;case'doc':return i.eps?`~${i.m} min episodes`:`${i.m} min`;case'music':return i.m>=60?'Live stream':`~${i.m} min`;case'podcast':return`~${i.m} min episodes`;case'youtube':return`~${i.m} min videos`;case'book':return`${i.pages} pages`;case'article':return`~${i.m} min read`;case'audiobook':return`${i.total} total`}};
+const sub=i=>`${i.by} · ${dur(i)}`;
+function link(i){if(i.url)return i.url;const e=encodeURIComponent;switch(i.c){case'movie':case'series':case'doc':return'https://www.justwatch.com/in/search?q='+e(i.t);case'music':return'https://open.spotify.com/search/'+e(i.t+' '+i.by.split('·')[0]);case'podcast':return'https://open.spotify.com/search/'+e(i.t);case'youtube':return'https://www.youtube.com/results?search_query='+e(i.q||i.t);case'book':return'https://openlibrary.org/search?q='+e(i.t+' '+i.by);case'audiobook':return'https://www.audible.in/search?keywords='+e(i.t)}}
+const linkLabel=i=>({movie:'Check where to stream (JustWatch)',series:'Check where to stream (JustWatch)',doc:'Check where to stream (JustWatch)',music:'Search on Spotify',podcast:'Search on Spotify',youtube:'Find on YouTube',book:'Find on Open Library',audiobook:'Search on Audible',article:'Read at '+(i.pub||'source')})[i.c];
+
+const JOURNEYS=[
+{id:'j1',t:'The World of Interstellar',s:'Film, soundtrack, books and explainers on space and time',h:220,ids:['m1','mu9','m3','m26','b11','b19','ar10','y1','y2','d6','p8','a1']},
+{id:'j2',t:'Prepare for Avengers: Doomsday',s:'Catch up on the Marvel and X-Men films that set it up',h:350,ids:['m18','m16','m17','m19','s17','ar11','y15'],date:'2026-12-17',plan:'Avengers: Doomsday binge',ev:'In theatres in India on 17 Dec'},
+{id:'j10',t:'Harry Potter Christmas Marathon',s:'All eight films, in order — before the new series arrives on 25 Dec',h:250,ids:['h1','h2','h3','h4','h5','h6','h7','h8'],date:'2026-12-25',plan:'Harry Potter marathon',ev:'New Harry Potter series on JioHotstar from 25 Dec'},
+{id:'j3',t:'Become a Better Marketer',s:'Books, case studies, podcasts and an ad-world documentary',h:300,ids:['b1','b2','b3','b4','b24','b5','d8','d7','p13','p10','y10','y13','ar7','ar8','m34']},
+{id:'j4',t:'Understand Formula 1',s:'From rules explainers to the greatest rivalries',h:10,ids:['y11','s6','m20','d5','p11','b20','m21']},
+{id:'j5',t:'Explore Japanese Culture',s:'Cinema, food, music, books and travel guides',h:0,ids:['m8','m9','m10','m22','s15','d1','mu10','mu11','b12','b13','b21','y7','y8','y14','ar12']},
+{id:'j6',t:'Understand Artificial Intelligence',s:'Explainers, a documentary and two very different films',h:190,ids:['y12','ar4','d11','b18','y16','p15','m32','m31']},
+{id:'j7',t:'Learn Personal Finance',s:'The psychology and the practical system',h:140,ids:['b8','ar9','b22','p16','a6','m30','s3','p6']},
+{id:'j8',t:'Discover the History of Rome',s:'An epic, a historian, an emperor\'s notebook',h:30,ids:['y17','b17','b16','m29']},
+{id:'j9',t:'Explore the Universe',s:'Short explainers to big books',h:250,ids:['y1','d6','ar10','b11','p8','m26','b19']}];
+/* Streaming apps. Only titles whose home is stable are tagged: platform originals, plus Disney-owned films
+   (JioHotstar carries Disney in India) and Studio Ghibli (on Netflix in India). Everything else = "check JustWatch". */
+const APPS=[['netflix','Netflix','#e50914'],['prime','Prime Video','#1399ff'],['jiohotstar','JioHotstar','#1f3fae'],['sonyliv','SonyLIV','#6b3fd6'],['zee5','ZEE5','#8230c6'],['appletv','Apple TV+','#555'],['youtube','YouTube (free)','#ff0033']];
+const APPN=Object.fromEntries(APPS.map(a=>[a[0],a[1]])),APPOF=Object.fromEntries(APPS.map(a=>[a[1],a[0]]));
+const PF={s4:'netflix',s5:'netflix',s6:'netflix',s9:'netflix',s11:'netflix',s2:'netflix',s15:'netflix',d2:'netflix',d3:'netflix',d7:'netflix',d9:'netflix',d10:'netflix',d12:'netflix',m33:'netflix',m9:'netflix',
+ s1:'prime',s3:'sonyliv',s12:'sonyliv',s13:'sonyliv',s7:'appletv',s10:'appletv',s17:'jiohotstar',s8:'jiohotstar',m16:'jiohotstar',m17:'jiohotstar',m18:'jiohotstar',m28:'jiohotstar'};
+const hasApps=()=>S.subs.length>0,noApps=()=>S.subs.includes('none');
+const appOf=it=>it.c==='youtube'?'youtube':PF[it.id]||'';
+const onMyApps=it=>{const a=appOf(it);if(!a||!hasApps())return null;return a==='youtube'||S.subs.includes(a)};
+/* Release info from Esquire India's OTT lists and Indian trade reports, checked 8 Dec 2026. */
+const REL_SRC='https://www.esquireindia.co.in/entertainment/what-to-stream/new-movies-and-web-series-on-ott-this-week-dec-7-13-2026-netflix-prime-video-jiohotstar-and-sonyliv';
+const RELEASES=[
+['r1','2026-12-08','Only Murders in the Building · S6','JioHotstar','series','English','mystery comedy crime','The amateur detectives head to London to solve the murder of their true-crime idol.'],
+['r2','2026-12-08','The Baddest Speechwriter of All','Netflix','doc','English','history documentary','A short animated documentary on Martin Luther King Jr.\'s lawyer and speechwriter.'],
+['r3','2026-12-09','Maxton Hall · S3','Prime Video','series','German','romance drama','The final season: a suspension puts her Oxford plans at risk.'],
+['r4','2026-12-09','The Riot','Netflix','movie','Polish','thriller drama historical','A 1989 prison uprising traps an inmate and a rising politician together.'],
+['r5','2026-12-10','The Murder of JonBenét Ramsey','Netflix','series','English','crime mystery','A limited drama series about the case, the family and the media storm.'],
+['r6','2026-12-11','Dr. Hassan','JioHotstar','series','Hindi','drama','Nawazuddin Siddiqui leads a new Hindi medical drama.'],
+['r7','2026-12-11','Aaram','SonyLIV','movie','Malayalam','thriller crime','A police officer investigates suspicious deaths linked to a beach incident.'],
+['r8','2026-12-11','Tantara','Netflix','series','Korean','drama historical','Two friends chase success in the 1960s–80s music business.'],
+['r9','2026-12-11','Proxies','Netflix','movie','Spanish','thriller mystery','A man walks into a police station and confesses to several murders.'],
+['r10','2026-12-11','In Waves','Netflix','movie','English','romance drama','An animated love story between a skater and a surfer, from a graphic memoir.']];
+const COMING=[
+['c1','2026-12-17','Avengers: Doomsday','In theatres','movie','English, Hindi, Tamil, Telugu','superhero mcu','Robert Downey Jr. returns as Doctor Doom. India gets it a day before the US.','j2'],
+['c2','2026-12-18','Dune: Part Three','In theatres','movie','English, Hindi','scifi space','The final film in Denis Villeneuve\'s Dune trilogy.',''],
+['c3','2026-12-24','King','In theatres','movie','Hindi','action thriller','Shah Rukh Khan action thriller directed by Siddharth Anand.',''],
+['c4','2026-12-25','Harry Potter (series)','JioHotstar','series','English','fantasy hp','A new multi-season adaptation of the seven books.','j10']];
+const relItem=r=>({id:r[0],d:r[1],t:r[2],p:r[3],c:r[4],l:r[5],g:r[6].split(' '),md:[],d:r[7],j:r[8]||'',by:r[3],y:2026,m:0});
+const JBY=Object.fromEntries(JOURNEYS.map(j=>[j.id,j]));
+
+/* ============ state ============ */
+const KEY='unscroll.v1';
+const blank=()=>({v:1,stage:'splash',name:'',email:'',formats:[],interests:[],custom:[],genres:[],music:[],moods:[],langs:['en','hi'],goals:[],fic:'both',habit:'',pubs:[],fav:[],
+ life:{prof:'',wake:'07:00',cStart:'08:30',cMins:35,mode:'car',lunch:'13:00',home:'18:30',eve:'20:30',bed:'23:00',gym:'',weekend:'movies',learn:'',tripTo:'',tripDate:''},
+ notif:{slots:['commute','lunch','evening','events'],freq:'balanced',qFrom:'23:00',qTo:'07:00'},
+ fb:{},saved:[],done:[],recent:[],cols:{},plans:[],jSaved:[],jRem:[],notes:[],seen:0,routine:null,day:null,edit:null,chat:[],mood:'',time:0,tab:'home',ob:0,editing:false,simI:0,pick:null,remind:[],city:'',budget:250,seats:2,palert:{},subs:[],relMine:true});
+let S,storageOK=true;
+try{const raw=localStorage.getItem(KEY);S=Object.assign(blank(),raw?JSON.parse(raw):{});const b=blank();S.life=Object.assign(b.life,S.life);S.notif=Object.assign(b.notif,S.notif)}catch(e){S=blank();storageOK=false}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){storageOK=false}};
+let SUB=null,W=null,EX={cat:'all',q:'',tag:'',lang:'',dur:0,sort:'fit',col:''},LIBSEG='saved',LIBCAT='all',DAYSEG='today',PD=null,thinking=false,booting=false;
+
+/* ============ recommendation engine ============ */
+const driving=()=>S.life.mode==='car';
+const liked=()=>[...S.fav,...Object.keys(S.fb).filter(k=>S.fb[k]==='love'||S.fb[k]==='more')];
+function weights(){const w={};const add=(t,v)=>w[t]=(w[t]||0)+v;
+ S.interests.forEach(t=>add(t,2));S.custom.forEach(t=>add(t.toLowerCase(),2));S.genres.forEach(t=>add(t,2));S.music.forEach(t=>add(t,2));
+ const G={learn:['science','history','space'],grow:['business','marketing','personal development','entrepreneurship'],cultures:['culture','travel','japan'],informed:['politics','technology'],productivity:['productivity','personal development'],hobbies:['art','food','photography'],gems:[]};
+ S.goals.forEach(g=>(G[g]||[]).forEach(t=>add(t,.7)));
+ S.fav.forEach(id=>BY[id]&&BY[id].g.forEach(t=>add(t,.6)));
+ for(const[id,f]of Object.entries(S.fb)){const it=BY[id];if(!it)continue;const v={love:1,more:1.5,less:-1.5,no:-.7}[f]||0;it.g.forEach(t=>add(t,v))}
+ S.done.forEach(id=>BY[id]&&BY[id].g.forEach(t=>add(t,.3)));
+ return w}
+const CTXWHY={commute:()=>`Perfect for your ${S.life.cMins}-minute commute`,drive:()=>'Audio only — easy listening while you drive',lunch:()=>'Fits a lunch break',bed:()=>'Something calm before you sleep',workout:()=>'Made for your workout',morning:()=>'An easy start to the morning',evening:()=>'Sized for your evening',weekend:()=>'Weekend-sized',focus:()=>'Good for deep focus'};
+function score(it,o={}){
+ const w=W||(W=weights());const f=S.fb[it.id];let s=0;const why=[];
+ if(!o.all&&(f==='no'||f==='done'||S.done.includes(it.id)||(S.fav.includes(it.id)&&CONSUMED.includes(it.c))))return null;
+ if(o.lang&&it.l!==o.lang&&it.l!=='xx')return null;
+ if(o.noEmo&&it.md.includes('emotional'))return null;
+ if(S.formats.length)s+=S.formats.includes(it.c)?2:-1.5;
+ let ts=0,top=null,tv=0;it.g.forEach(t=>{const v=w[t]||0;ts+=v;if(v>tv){tv=v;top=t}});s+=Math.max(-4,Math.min(ts,7));
+ if(top&&tv>=1.8)why.push([3,`Because you're into ${TN(top).toLowerCase().replace('ai','AI')}`]);
+ for(const id of liked()){const l=BY[id];if(!l||l.id===it.id)continue;const ov=l.g.filter(t=>it.g.includes(t)&&!['drama','documentary','comedy'].includes(t)).length;if(ov>=2){s+=1;why.push([3.6+ov*.2,`Because you liked ${l.t}`]);break}}
+ if(S.fav.includes(it.id)){s+=2.5;why.push([4,'From a creator you follow'])}
+ if(it.l!=='xx'){if(S.langs.includes(it.l))s+=1;else if(S.langs.length)s-=2.5}
+ if(it.c==='music'&&it.md.some(m=>S.moods.includes(m)))s+=1;
+ if(it.pub&&S.pubs.includes(it.pub)){s+=2;why.push([3.8,`From ${it.pub}, which you read`])}
+ if(it.c==='book'&&S.fic!=='both'){const fi=it.g.includes('fiction');if((S.fic==='fiction')===fi)s+=1;else s-=1}
+ if(S.goals.includes('relax')&&it.md.some(m=>['relaxed','comfort'].includes(m)))s+=.6;
+ if(S.goals.includes('inspire')&&it.md.includes('motivated'))s+=.6;
+ if(S.goals.includes('read')&&(it.c==='book'||it.c==='article'))s+=.8;
+ if(S.goals.includes('entertainment')&&(it.c==='movie'||it.c==='series'))s+=.5;
+ if(o.mood){if(o.mood==='surprise'){s+=(it.gem?2:0)+rnd(it.id+Date.now())*4-(S.formats.includes(it.c)?1:0);why.push([6,'A surprise pick, a little outside your usual'])}
+  else if(it.md.some(x=>(MOODMAP[o.mood]||[]).includes(x))){s+=4;why.push([6,o.mood==='low'?'Something gentle to lift your mood':`Fits your ${MOODN[o.mood].toLowerCase()} mood`])}else s-=1.5}
+ if(o.time){if(it.m<=o.time){s+=2.5;if(!o.ctx)why.push([5.5,`Fits in your ${fmtT(o.time)}`])}else if(it.m>o.time*1.25)s-=6}
+ if(o.ctx){if(it.x.includes(o.ctx)){s+=3;why.push([6.5,CTXWHY[o.ctx]()])}else s-=2}
+ if(o.tags&&o.tags.length){const ov=it.g.filter(t=>o.tags.includes(t)).length;s+=ov*3;if(!ov)s-=5;else if(o.why)why.push([8,o.why])}
+ if(it.gem&&(S.goals.includes('gems')||o.gem)){s+=1.5+(o.gem?3:0);why.push([o.gem?7:4.5,'An underrated gem worth finding'])}else if(o.gem)s-=2;
+ if(o.recent){if(it.y>=2018)s+=3;else s-=3}
+ if(o.classic){if(it.y<2005)s+=3;else s-=4}
+ if(it.r)s+=(it.r-7.8)*.8;
+ {const m=onMyApps(it);if(m===true&&it.c!=='youtube'){s+=2;why.push([5.8,`On ${APPN[appOf(it)]}, which you have`])}else if(m===false)s-=4}
+ if(f==='less')s-=3;
+ if(S.notes.some(n=>n.id===it.id))s-=.8;
+ s+=rnd(it.id+today()+(o.seed||''))*1.4;
+ why.sort((a,b)=>b[0]-a[0]);
+ return{it,s,why:why[0]?.[1]||(S.formats.includes(it.c)?`Picked for your love of ${CATS[it.c].n.toLowerCase()}`:'Something different from your usual')}}
+function recs(o={}){let pool=ITEMS;if(o.cats)pool=pool.filter(i=>o.cats.includes(i.c));if(o.ex)pool=pool.filter(i=>!o.ex.includes(i.id));if(o.only)pool=pool.filter(o.only);
+ let r=pool.map(i=>score(i,o)).filter(Boolean);if(o.tags&&o.tags.length&&o.strict!==false)r=r.filter(x=>x.it.g.some(t=>o.tags.includes(t)));
+ r.sort((a,b)=>b.s-a.s);if(o.mix){const n={};r=r.filter(x=>(n[x.it.c]=(n[x.it.c]||0)+1)<=o.mix)}return r.slice(0,o.n||12)}
+
+/* ============ building blocks ============ */
+const isSaved=id=>S.saved.includes(id),isDone=id=>S.done.includes(id)||S.fb[id]==='done';
+const THEMES=[['space',['space'],[238,275]],['japan',['japan'],[350,18]],['f1',['f1','automobiles'],[2,22]],['food',['food'],[22,40]],['hero',['superhero','mcu'],[355,222]],['ai',['ai','technology'],[192,258]],['rome',['rome','historical','history'],[28,12]],['money',['finance'],[155,205]],['brand',['marketing','business','entrepreneurship'],[318,268]],['magic',['hp'],[250,45]],['dark',['thriller','crime','horror','mystery'],[222,262]],['mind',['psychology','psychological','philosophy'],[268,300]],['love',['romance'],[338,12]],['sport',['sports','fitness'],[205,28]],['travel',['travel','adventure'],[192,28]],['synth',['scifi'],[282,322]],['nature',['science','documentary','culture'],[150,195]],['fun',['comedy'],[44,14]]];
+function themeOf(it){for(const t of THEMES)if(t[1].some(g=>it.g.includes(g)))return t;return['blob',[],[Math.floor(rnd(it.id)*360),Math.floor(rnd(it.id+'q')*360)]]}
+function scene(it,sh){const H=sh==='wide'?56.25:sh==='sq'?100:150,R=k=>rnd(it.id+k),th=themeOf(it),j=Math.floor(R('j')*56)-28,h1=(th[2][0]+j+360)%360,h2=(th[2][1]+j+360)%360,id='g'+it.id+sh,cx=50,cy=H*.42,big=Math.min(100,H);
+ const c=(h,s,l,a=1)=>`hsl(${h} ${s}% ${l}%/${a})`;let g='';
+ const stars=n=>{let o='';for(let i=0;i<n;i++)o+=`<circle cx="${(R('sx'+i)*100).toFixed(1)}" cy="${(R('sy'+i)*H).toFixed(1)}" r="${(.25+R('sr'+i)*.7).toFixed(2)}" fill="#fff" opacity="${(.3+R('so'+i)*.7).toFixed(2)}"/>`;return o};
+ switch(th[0]){
+ case'space':g=stars(34)+`<circle cx="${60+R('p')*14}" cy="${cy}" r="${big*.24}" fill="url(#${id}p)"/><ellipse cx="${60+R('p')*14}" cy="${cy}" rx="${big*.38}" ry="${big*.07}" fill="none" stroke="${c(h2,80,80,.7)}" stroke-width="1.4" transform="rotate(-18 ${60+R('p')*14} ${cy})"/><circle cx="${18+R('m')*14}" cy="${H*.18}" r="${big*.05}" fill="${c(h2,40,85,.9)}"/>`;break;
+ case'japan':g=`<circle cx="${cx}" cy="${cy}" r="${big*.27}" fill="${c(h1,85,62)}"/>${[0,1,2].map(i=>`<rect x="0" y="${cy+big*.06+i*big*.06}" width="100" height="${big*.025}" fill="${c(h2,50,14,.8)}"/>`).join('')}<path d="M0 ${H} L${cx-8} ${H*.6} Q${cx} ${H*.55} ${cx+8} ${H*.6} L100 ${H}Z" fill="${c(h2,40,10)}"/><path d="M${cx-8} ${H*.6} Q${cx} ${H*.55} ${cx+8} ${H*.6} L${cx+4} ${H*.64} L${cx} ${H*.62} L${cx-4} ${H*.65}Z" fill="#f4f1ea"/>`;break;
+ case'f1':for(let i=0;i<9;i++)g+=`<rect x="${-20+R('l'+i)*80}" y="${(i/9)*H}" width="${50+R('w'+i)*70}" height="${.8+R('t'+i)*2.2}" rx="1" fill="${i%3?c(h2,90,70,.55):'#fff'}" transform="skewX(-30)"/>`;for(let i=0;i<12;i++)g+=`<rect x="${i*8.5}" y="${H*.08+(i%2)*4}" width="4.25" height="4" fill="#fff" opacity=".85"/><rect x="${i*8.5+4.25}" y="${H*.08+((i+1)%2)*4}" width="4.25" height="4" fill="#111"/>`;g+=`<circle cx="${cx+20}" cy="${H*.62}" r="${big*.18}" fill="none" stroke="#111" stroke-width="${big*.07}"/><circle cx="${cx+20}" cy="${H*.62}" r="${big*.08}" fill="${c(h2,80,60)}"/>`;break;
+ case'food':g=`<path d="M${cx-30} ${H*.56} A30 ${big*.22} 0 0 0 ${cx+30} ${H*.56}Z" fill="#f4f1ea"/><rect x="${cx-34}" y="${H*.55}" width="68" height="2.5" rx="1.2" fill="${c(h2,60,40)}"/>${[0,1,2].map(i=>`<path d="M${cx-12+i*12} ${H*.5} q4 -6 0 -12 q-4 -6 0 -12" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.6" stroke-linecap="round"/>`).join('')}<path d="M${cx+14} ${H*.32} L${cx+40} ${H*.5}" stroke="${c(h2,50,20)}" stroke-width="1.6"/><path d="M${cx+18} ${H*.3} L${cx+44} ${H*.48}" stroke="${c(h2,50,20)}" stroke-width="1.6"/>`;break;
+ case'hero':for(let i=0;i<16;i++){const a=i/16*Math.PI*2,a2=a+Math.PI/16;g+=`<path d="M${cx} ${cy} L${cx+Math.cos(a)*140} ${cy+Math.sin(a)*140} L${cx+Math.cos(a2)*140} ${cy+Math.sin(a2)*140}Z" fill="${i%2?c(h1,85,52,.55):c(h2,70,30,.35)}"/>`}g+=`<circle cx="${cx}" cy="${cy}" r="${big*.2}" fill="${c(h2,70,45)}" stroke="#fff" stroke-width="2"/><circle cx="${cx}" cy="${cy}" r="${big*.12}" fill="${c(h1,85,55)}" stroke="#fff" stroke-width="2"/><path d="M${cx} ${cy-big*.07} l${big*.02} ${big*.05} h${big*.05} l-${big*.04} ${big*.03} l${big*.015} ${big*.05} l-${big*.045} -${big*.03} l-${big*.045} ${big*.03} l${big*.015} -${big*.05} l-${big*.04} -${big*.03} h${big*.05}z" fill="#fff"/>`;break;
+ case'ai':{const pts=[];for(let i=0;i<5;i++)for(let k=0;k<Math.round(H/18);k++)pts.push([12+i*19+R('x'+i+k)*6,8+k*18+R('y'+i+k)*6]);pts.forEach((p,i)=>{const q=pts[(i+1+Math.floor(R('n'+i)*4))%pts.length];g+=`<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="${c(h1,90,70,.35)}" stroke-width=".6"/>`});pts.forEach((p,i)=>g+=`<circle cx="${p[0]}" cy="${p[1]}" r="${R('r'+i)>.8?2.4:1.2}" fill="${R('r'+i)>.8?c(h1,95,70):'#fff'}" opacity=".9"/>`);break}
+ case'rome':g=`<circle cx="${cx}" cy="${H*.3}" r="${big*.22}" fill="${c(h1,85,65,.85)}"/><path d="M${cx-38} ${H*.5} L${cx} ${H*.38} L${cx+38} ${H*.5}Z" fill="#efe6d6"/>${[0,1,2,3].map(i=>`<rect x="${cx-32+i*18}" y="${H*.52}" width="8" height="${H*.32}" fill="#efe6d6"/><rect x="${cx-34+i*18}" y="${H*.5}" width="12" height="2.5" fill="#d9cdb6"/>`).join('')}<rect x="${cx-40}" y="${H*.84}" width="80" height="4" fill="#d9cdb6"/>`;break;
+ case'money':{let pts='',x=0,y=H*.75;const P=[];for(let i=0;i<=8;i++){P.push(`${x.toFixed(1)},${y.toFixed(1)}`);x+=12.5;y-=(R('v'+i)-.25)*H*.12}pts=P.join(' ');g=[0,1,2,3,4,5].map(i=>`<rect x="${8+i*15}" y="${H*(.62-i*.05)}" width="9" height="${H*(.38+i*.05)}" fill="${c(h2,60,40,.35)}"/>`).join('')+`<polygon points="0,${H} ${pts} 100,${H}" fill="${c(h1,80,55,.25)}"/><polyline points="${pts}" fill="none" stroke="${c(h1,90,70)}" stroke-width="2.2" stroke-linejoin="round"/>`;break}
+ case'brand':{const v=Math.floor(R('v')*3),ox=R('ox')*30-15;if(v===0)g=`<circle cx="${35+ox}" cy="${H*.32}" r="${big*.24}" fill="${c(h1,85,60)}"/><rect x="${45+ox/2}" y="${H*.42}" width="${big*.4}" height="${big*.4}" fill="${c(h2,75,45,.9)}" transform="rotate(${8+R('b')*30} 60 ${H*.6})"/><path d="M${cx-30-ox} ${H*.85} L${cx+30-ox} ${H*.85} L${cx-ox} ${H*.6}Z" fill="#fff" opacity=".8"/>`;
+  else if(v===1)g=[0,1,2,3,4].map(i=>`<rect x="${10+i*17}" y="${H*(.75-(i+1)*.09-R('k'+i)*.08)}" width="11" height="${H}" rx="2" fill="${i===4?'#fff':c(i%2?h1:h2,80,55+i*4)}"/>`).join('')+`<circle cx="${80+ox/3}" cy="${H*.18}" r="${big*.1}" fill="${c(h1,90,65)}"/>`;
+  else g=[0,1,2,3].map(i=>`<rect x="-40" y="${H*(.15+i*.2)+ox}" width="200" height="${H*.08}" fill="${c(i%2?h1:h2,80,58,.8)}" transform="rotate(-28 50 ${H/2})"/>`).join('')+`<circle cx="${cx+ox}" cy="${H*.4}" r="${big*.15}" fill="#fff"/><circle cx="${cx+ox}" cy="${H*.4}" r="${big*.07}" fill="${c(h1,85,50)}"/>`;break}
+ case'magic':g=stars(40)+`<path d="M70 ${H*.12} a${big*.12} ${big*.12} 0 1 0 ${big*.1} ${big*.16} a${big*.09} ${big*.09} 0 1 1 -${big*.1} -${big*.16}z" fill="${c(h2,90,78)}"/><path d="M0 ${H} V${H*.78} h12 v-${H*.14} l5 -${H*.08} l5 ${H*.08} v${H*.1} h10 v-${H*.22} l6 -${H*.1} l6 ${H*.1} v${H*.18} h12 v-${H*.12} l5 -${H*.07} l5 ${H*.07} v${H*.16} h14 v-${H*.08} h20 V${H}Z" fill="#07070c"/>${[[20,.72],[44,.58],[46,.66],[71,.73],[60,.85]].map(([x,y])=>`<rect x="${x}" y="${H*y}" width="1.8" height="2.6" fill="${c(h2,95,65)}"/>`).join('')}`;break;
+ case'dark':g=`<path d="M${cx-6} 0 L${cx+6} 0 L${cx+42} ${H} L${cx-42} ${H}Z" fill="url(#${id}b)"/><circle cx="${cx}" cy="${H*.64}" r="${big*.1}" fill="#050507"/><path d="M${cx-big*.26} ${H} Q${cx-big*.24} ${H*.74} ${cx} ${H*.72} Q${cx+big*.24} ${H*.74} ${cx+big*.26} ${H}Z" fill="#050507"/>`;break;
+ case'mind':for(let i=6;i>0;i--)g+=`<circle cx="${cx+i*2}" cy="${cy}" r="${i*big*.07}" fill="none" stroke="${c(i%2?h1:h2,85,72,.5)}" stroke-width="1.3"/>`;g+=`<circle cx="${cx}" cy="${cy}" r="${big*.06}" fill="#fff"/>`+[0,1,2].map(i=>`<path d="M0 ${H*.8+i*4} Q25 ${H*.75+i*4} 50 ${H*.8+i*4} T100 ${H*.8+i*4}" fill="none" stroke="#fff" stroke-opacity=".3"/>`).join('');break;
+ case'love':g=`<circle cx="${cx-12}" cy="${cy}" r="${big*.24}" fill="${c(h1,85,62,.75)}"/><circle cx="${cx+12}" cy="${cy}" r="${big*.24}" fill="${c(h2,85,60,.6)}"/>`+stars(10);break;
+ case'sport':for(let i=0;i<6;i++)g+=`<ellipse cx="${cx}" cy="${H*.95}" rx="${30+i*12}" ry="${H*.32+i*7}" fill="none" stroke="#fff" stroke-opacity="${.75-i*.1}" stroke-width="1.2"/>`;g+=`<circle cx="${cx+16}" cy="${H*.3}" r="${big*.12}" fill="${c(h1,90,60)}"/>`;break;
+ case'travel':g=`<circle cx="${cx}" cy="${H*.62}" r="${big*.26}" fill="${c(h2,90,62)}"/><rect x="0" y="${H*.62}" width="100" height="${H*.38}" fill="${c(h1,60,22)}"/>${[0,1,2,3].map(i=>`<rect x="${10+i*8}" y="${H*.68+i*5}" width="${60-i*10}" height="1.2" fill="${c(h2,90,70,.6)}"/>`).join('')}<path d="M8 ${H*.45} Q50 ${H*.05} 92 ${H*.3}" fill="none" stroke="#fff" stroke-width="1" stroke-dasharray="3 3"/><path d="M92 ${H*.3} l-6 -1 l2 3z" fill="#fff"/>`;break;
+ case'synth':g=`<circle cx="${cx}" cy="${H*.5}" r="${big*.26}" fill="url(#${id}s)"/>${[0,1,2,3].map(i=>`<rect x="0" y="${H*.5-big*.02+i*big*.055}" width="100" height="${big*.018+i*.4}" fill="${c(h1,50,12)}"/>`).join('')}<rect x="0" y="${H*.58}" width="100" height="${H*.42}" fill="${c(h1,60,8)}"/>${[...Array(11)].map((_,i)=>`<line x1="${cx}" y1="${H*.58}" x2="${-100+i*30}" y2="${H}" stroke="${c(h2,95,65,.6)}" stroke-width=".6"/>`).join('')}${[0,1,2,3,4].map(i=>`<line x1="0" x2="100" y1="${H*.58+Math.pow(i/4,1.8)*H*.42}" y2="${H*.58+Math.pow(i/4,1.8)*H*.42}" stroke="${c(h2,95,65,.5)}" stroke-width=".6"/>`).join('')}`;break;
+ case'nature':g=`<circle cx="${70}" cy="${H*.28}" r="${big*.13}" fill="${c(h2,80,75,.9)}"/>`+[0,1,2].map(i=>`<path d="M0 ${H*(.55+i*.13)} Q${20+R('h'+i)*30} ${H*(.42+i*.13)} 55 ${H*(.56+i*.12)} T100 ${H*(.5+i*.13)} V${H} H0Z" fill="${c(h1,45,30-i*8,.9)}"/>`).join('');break;
+ case'fun':for(let i=0;i<26;i++)g+=`<rect x="${R('fx'+i)*100}" y="${R('fy'+i)*H*.8}" width="${3+R('fw'+i)*4}" height="${1.5+R('fh'+i)*2}" rx=".6" fill="${c([h1,h2,190,320][i%4],90,65)}" transform="rotate(${R('fr'+i)*180} ${R('fx'+i)*100} ${R('fy'+i)*H*.8})"/>`;g+=`<circle cx="${cx}" cy="${H*.45}" r="${big*.2}" fill="${c(h1,95,62)}"/><path d="M${cx-big*.09} ${H*.47} Q${cx} ${H*.47+big*.1} ${cx+big*.09} ${H*.47}" fill="none" stroke="#1a1a1a" stroke-width="2" stroke-linecap="round"/><circle cx="${cx-big*.07}" cy="${H*.42}" r="1.6" fill="#1a1a1a"/><circle cx="${cx+big*.07}" cy="${H*.42}" r="1.6" fill="#1a1a1a"/>`;break;
+ default:g=[0,1,2].map(i=>`<circle cx="${R('bx'+i)*100}" cy="${R('by'+i)*H}" r="${big*(.22+R('br'+i)*.2)}" fill="${c(i?h2:h1,80,58,.55)}"/>`).join('')}
+ // format frame
+ let f='';const lc=it.c==='podcast'?H*.34:H*.5;
+ if(it.c==='music')f=`<circle cx="${sh==='wide'?78:72}" cy="${sh==='wide'?H*.55:H*.62}" r="${big*.34}" fill="#0b0b0d"/>${[.3,.26,.22,.18].map(k=>`<circle cx="${sh==='wide'?78:72}" cy="${sh==='wide'?H*.55:H*.62}" r="${big*k}" fill="none" stroke="#fff" stroke-opacity=".09"/>`).join('')}<circle cx="${sh==='wide'?78:72}" cy="${sh==='wide'?H*.55:H*.62}" r="${big*.11}" fill="${c(h1,85,60)}"/><circle cx="${sh==='wide'?78:72}" cy="${sh==='wide'?H*.55:H*.62}" r="1.4" fill="#0b0b0d"/>`;
+ if(it.c==='podcast')f=[1,2,3].map(i=>`<path d="M${14+i*6} ${lc-i*7} A${i*8} ${i*8} 0 0 1 ${14+i*6} ${lc+i*7}" fill="none" stroke="#fff" stroke-opacity="${.9-i*.2}" stroke-width="1.8" stroke-linecap="round"/>`).join('')+`<rect x="7" y="${lc-9}" width="8" height="15" rx="4" fill="#fff"/><path d="M5 ${lc+2} a6 6 0 0 0 12 0 M11 ${lc+8} v5" fill="none" stroke="#fff" stroke-width="1.4"/>`;
+ if(it.c==='audiobook')f=`<path d="M22 ${lc+6} v-6 a28 28 0 0 1 56 0 v6" fill="none" stroke="#fff" stroke-width="3" stroke-opacity=".9"/><rect x="16" y="${lc+2}" width="10" height="16" rx="3" fill="#fff"/><rect x="74" y="${lc+2}" width="10" height="16" rx="3" fill="#fff"/>`;
+ if(it.c==='youtube'){const px=sh==='wide'?84:cx,py=sh==='wide'?H*.3:H*.4;f=`<circle cx="${px}" cy="${py}" r="9" fill="rgba(0,0,0,.5)" stroke="#fff" stroke-opacity=".8"/><path d="M${px-3} ${py-4.5} l8 4.5 l-8 4.5z" fill="#fff"/>`}
+ if(it.c==='book')f=`<rect x="0" y="0" width="7" height="${H}" fill="rgba(0,0,0,.35)"/><rect x="7" y="0" width="1" height="${H}" fill="rgba(255,255,255,.18)"/>`;
+ if(it.c==='article')f=`<rect x="0" y="0" width="100" height="${H*.22}" fill="rgba(10,10,12,.55)"/>`;
+ return`<svg class="scn" viewBox="0 0 100 ${H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="${c(h1,70,th[0]==='dark'?16:34)}"/><stop offset="1" stop-color="${c(h2,60,th[0]==='dark'?5:10)}"/></linearGradient><radialGradient id="${id}p" cx=".35" cy=".3"><stop offset="0" stop-color="${c(h2,85,75)}"/><stop offset="1" stop-color="${c(h1,70,30)}"/></radialGradient><linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c(h1,60,85,.55)}"/><stop offset="1" stop-color="${c(h1,60,85,0)}"/></linearGradient><linearGradient id="${id}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c(50,95,65)}"/><stop offset="1" stop-color="${c(h2,90,58)}"/></linearGradient><linearGradient id="${id}v" x1="0" y1="0" x2="0" y2="1"><stop offset=".45" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".78"/></linearGradient></defs><rect width="100" height="${H}" fill="url(#${id})"/>${g}${f}<rect width="100" height="${H}" fill="url(#${id}v)"/></svg>`}
+function art(it,extra='',sh){sh=sh||CATS[it.c].sh;const byl=it.c==='article'?it.pub:it.by.split(' · ')[0].split(',')[0];
+ return`<span class="art ${it.c==='article'?'arta':''}">${scene(it,sh)}${it.r?`<span class="rt" title="IMDb rating">★ ${it.r.toFixed(1)}</span>`:ic(CATS[it.c].i)}<span class="pc">${CATS[it.c].one}</span><span class="pt">${esc(it.t)}<small>${esc(byl)}${it.y>1000&&['movie','series','doc'].includes(it.c)?' · '+it.y:''}</small></span>${isSaved(it.id)?`<span class="sv">${ic('bookmark',13)}</span>`:''}${extra}</span>`}
+function tile(r,sh){const it=r.it||r;sh=sh||CATS[it.c].sh;return`<button class="tile ${sh}" data-act="open" data-id="${it.id}" aria-label="${esc(it.t)}">${art(it,'',sh)}<span class="ts">${it.r?`IMDb ${it.r.toFixed(1)} · `:''}${esc(dur(it))}</span>${r.why?`<span class="tw">${esc(r.why)}</span>`:''}</button>`}
+const mini=it=>`<span class="mini">${art(it,isDone(it.id)?`<span class="ck">${ic('check',22)}</span>`:'','sq')}</span>`;
+function li(r,extra=''){const it=r.it||r;return`<div class="li"><button class="lia" data-act="open" data-id="${it.id}">${mini(it)}<span class="lit"><b>${esc(it.t)}</b><span>${esc(CATS[it.c].one)}${it.r?` · ★ ${it.r.toFixed(1)}`:''} · ${esc(sub(it))}</span>${r.why?`<em>${esc(r.why)}</em>`:''}</span></button>${extra}</div>`}
+function row(title,list,o={}){if(!list.length)return'';return`<section class="sec"><div class="sh"><h2>${esc(title)}</h2>${o.more?`<button class="lnk" data-act="${o.more}" data-arg="${esc(o.arg||'')}">See all</button>`:''}</div>${o.sub?`<p class="ss">${esc(o.sub)}</p>`:''}<div class="row">${list.map(r=>tile(r,o.sh)).join('')}</div></section>`}
+const chip=(act,arg,label,on,extra='')=>`<button class="chip ${on?'on':''}" data-act="${act}" data-arg="${esc(arg)}" aria-pressed="${!!on}" ${extra}>${esc(label)}</button>`;
+const back=(label='Back')=>`<div class="top"><button class="ib" data-act="back" aria-label="${label}">${ic('back')}</button><div class="gr"></div></div>`;
+const unread=()=>S.notes.filter(n=>n.at>S.seen).length;
+
+/* ============ pre-app: splash, welcome, signup, onboarding ============ */
+function vPre(){switch(S.stage){
+ case'splash':return`<div class="pre"><div class="logo">u</div><p class="wm" style="font-size:34px;margin:22px 0 0">unscroll<b>.</b></p><p style="color:var(--mute);margin:4px 0 0">Your Life. Curated.</p></div>`;
+ case'welcome':return`<div class="pre"><div class="logo">u</div><h1 class="wm" style="font-size:clamp(44px,12vw,72px);margin:26px 0 4px">unscroll<b>.</b></h1><p style="font-size:20px;font-weight:700;margin:0">Your Life. Curated.</p>
+ <p style="color:var(--mute);max-width:440px;margin:14px auto 26px">The world has endless content. Unscroll learns what you love and how you live, then helps you find what matters — across films, music, podcasts, books and more.</p>
+ <div style="display:grid;gap:10px;width:min(360px,100%)"><button class="btn pri full" data-act="stage" data-arg="signup">Get started</button><button class="btn ghost full" data-act="login">I already have an account</button></div>
+ <p class="note-s" style="margin-top:18px">Prototype · all data stays in this browser</p>${storageOK?'':`<div class="err">This browser is blocking local storage, so your choices won't survive a refresh.</div>`}</div>`;
+ case'signup':return`<div class="pre"><form data-form="signup" style="width:min(400px,100%);text-align:left"><h1 style="font-size:32px;margin-bottom:6px">Create your account</h1><p class="ss" style="margin-bottom:22px">Sign-up is simulated in this prototype — nothing is sent anywhere.</p>
+ <label class="f"><span>What should we call you?</span><input name="name" required maxlength="30" autocomplete="given-name" value="${esc(S.name)}" placeholder="Your first name"></label>
+ <label class="f"><span>Email (optional)</span><input name="email" type="email" autocomplete="email" value="${esc(S.email)}" placeholder="you@example.com"></label>
+ <button class="btn pri full" type="submit">Continue</button><button class="btn ghost full" type="button" data-act="stage" data-arg="welcome" style="margin-top:10px">Back</button></form></div>`;
+ case'ob':return vOb();
+ case'done':return vDone();}}
+const tog=(f,list,act='tog')=>`<div class="chips">${list.map(([k,l])=>chip(act,k,l,S[f].includes(k),`data-f="${f}"`)).join('')}</div>`;
+const picks=ids=>`<div class="picks">${ids.map(id=>{const it=BY[id];return`<button class="pick ${S.fav.includes(id)?'on':''}" data-act="fav" data-id="${id}" aria-pressed="${S.fav.includes(id)}"><span class="${CATS[it.c].sh==='poster'?'':'sq'}">${art(it,'',CATS[it.c].sh==='poster'?'poster':'sq')}</span><span class="tick">${ic('check',16)}</span></button>`}).join('')}</div>`;
+const OB=[
+ {q:'What do you love consuming?',s:'Pick as many as you like. You can change this any time.',r:()=>`<div class="fgrid">${CK.map(k=>`<button class="fcard ${S.formats.includes(k)?'on':''}" data-act="tog" data-f="formats" data-arg="${k}" aria-pressed="${S.formats.includes(k)}">${ic(CATS[k].i,26)}<span>${CATS[k].n}</span></button>`).join('')}</div>`},
+ {q:'What makes you curious?',s:'Interests shape everything from articles to documentaries.',r:()=>tog('interests',INTERESTS.map(t=>[t,TN(t)]))+`<div class="chips" style="margin-top:8px">${S.custom.map(t=>chip('rmcustom',t,t+' ×',true)).join('')}</div><form data-form="custom" style="display:flex;gap:8px;margin-top:12px"><input class="inp" name="c" maxlength="30" placeholder="Add your own interest"><button class="btn sm" type="submit">${ic('plus',18)} Add</button></form>`},
+ {q:'Movies and series',s:'Which apps you have, your favourite genres, then any titles you already love.',r:()=>`<p class="lab" style="margin-top:0">Streaming apps you pay for</p>${appChips()}<p class="note-s" style="margin:6px 0 4px">We'll only pick things you can actually watch.</p><p class="lab">Genres</p>`+tog('genres',GENRES.map(t=>[t,TN(t)]))+`<p class="lab">Titles you love</p>`+picks(['m1','m2','m4','m5','m6','m8','m11','m13','m15','m17','m24','m25','s1','s3','s4','s5','s7','s10'])},
+ {q:'What do you listen to?',s:'Genres, the moods you listen for, and a few favourites.',r:()=>tog('music',MUSICG.map(t=>[t,TN(t)]))+`<p class="lab">Listening moods</p>`+tog('moods',[['relaxed','Relaxed'],['focused','Focused'],['motivated','Motivated'],['romantic','Romantic'],['nostalgic','Nostalgic'],['happy','Happy']])+`<p class="lab">Songs you love</p>`+picks(['mu1','mu2','mu4','mu5','mu7','mu8','mu11','mu14','mu17','mu19','mu22','mu23'])},
+ {q:'Creators and shows you follow',s:'YouTube creators and podcasts. We use them to find more like them.',r:()=>`<p class="lab">YouTube</p>`+picks(['y1','y2','y3','y4','y5','y7','y9','y10','y11','y13'])+`<p class="lab">Podcasts</p>`+picks(['p1','p2','p4','p5','p8','p9','p10','p12','p13','p15','p16','p17'])},
+ {q:'How do you read?',s:'Books, articles and audiobooks.',r:()=>`<div class="seg" role="group">${[['fiction','Fiction'],['nonfiction','Non-fiction'],['both','Both']].map(([k,l])=>`<button class="${S.fic===k?'on':''}" data-act="fic" data-arg="${k}">${l}</button>`).join('')}</div>
+  <label class="f" style="margin-top:14px"><span>How often do you read?</span><select data-bind="habit"><option value="">Choose…</option>${['Daily','A few times a week','Occasionally','I want to start'].map(o=>`<option ${S.habit===o?'selected':''}>${o}</option>`).join('')}</select></label>
+  <p class="lab">Publications you enjoy</p><div class="chips">${PUBS.map(p=>chip('tog',p,p,S.pubs.includes(p),'data-f="pubs"')).join('')}</div><p class="lab">Books you've loved</p>`+picks(['b1','b2','b6','b7','b8','b9','b10','b13','b14','b15','b23','b25'])},
+ {q:'Which languages do you enjoy?',s:'We\'ll favour these. Instrumental music always counts.',r:()=>tog('langs',LANGS)},
+ {q:'What would you like to discover more of?',s:'Your goals tilt what we surface.',r:()=>tog('goals',GOALS)},
+ {q:'Tell us about your day',s:'Optional. It lets us time picks to your commute, lunch and evenings. Stays on this device.',r:lifeForm},
+ {q:'When should we nudge you?',s:'Notifications are simulated previews in this prototype.',r:notifForm}];
+function lifeForm(){const L=S.life,t=(k,l)=>`<label class="f"><span>${l}</span><input type="time" data-bind="life.${k}" value="${esc(L[k])}"></label>`;
+ return`<label class="f"><span>Profession</span><input data-bind="life.prof" value="${esc(L.prof)}" placeholder="e.g. Brand manager"></label>
+ <div class="f2">${t('wake','Wake-up time')}${t('cStart','Leave for work')}</div>
+ <div class="f2"><label class="f"><span>Commute (one way)</span><select data-bind="life.cMins" data-num>${[0,15,25,35,45,60,90].map(m=>`<option value="${m}" ${+L.cMins===m?'selected':''}>${m?m+' min':'No commute'}</option>`).join('')}</select></label>
+ <label class="f"><span>How you get there</span><select data-bind="life.mode">${MODES.map(([k,l])=>`<option value="${k}" ${L.mode===k?'selected':''}>${l}</option>`).join('')}</select></label></div>
+ <div class="f2">${t('lunch','Lunch break')}${t('home','Head home')}</div>
+ <div class="f2">${t('eve','Evening downtime')}${t('bed','Bedtime')}</div>
+ <div class="f2"><label class="f"><span>Workout time (optional)</span><input type="time" data-bind="life.gym" value="${esc(L.gym)}"></label>
+ <label class="f"><span>Weekends usually</span><select data-bind="life.weekend">${[['movies','Movies and series'],['outdoors','Out and about'],['reading','Reading'],['social','With friends'],['mixed','A bit of everything']].map(([k,l])=>`<option value="${k}" ${L.weekend===k?'selected':''}>${l}</option>`).join('')}</select></label></div>
+ <label class="f"><span>Something you're learning</span><input data-bind="life.learn" value="${esc(L.learn)}" placeholder="e.g. Personal finance"></label>
+ <div class="f2"><label class="f"><span>Upcoming trip to</span><input data-bind="life.tripTo" value="${esc(L.tripTo)}" placeholder="e.g. Japan"></label><label class="f"><span>Leaving on</span><input type="date" data-bind="life.tripDate" value="${esc(L.tripDate)}"></label></div>
+ ${L.mode==='car'?`<p class="note-s">${ic('info',14)} You drive — commute picks will be audio only, with one-tap starts.</p>`:''}`}
+function notifForm(){const N=S.notif;return`<div class="chips">${NSLOTS.map(([k,l])=>chip('ntog',k,l,N.slots.includes(k))).join('')}</div>
+ <div class="f2" style="margin-top:16px"><label class="f"><span>How often</span><select data-bind="notif.freq">${[['light','Light — 1 a day'],['balanced','Balanced — up to 3'],['frequent','Frequent — up to 5']].map(([k,l])=>`<option value="${k}" ${N.freq===k?'selected':''}>${l}</option>`).join('')}</select></label><span></span></div>
+ <div class="f2"><label class="f"><span>Quiet hours from</span><input type="time" data-bind="notif.qFrom" value="${esc(N.qFrom)}"></label><label class="f"><span>until</span><input type="time" data-bind="notif.qTo" value="${esc(N.qTo)}"></label></div>`}
+function vOb(){const i=S.ob,st=OB[i];return`<div class="ob"><div class="obh">${i>0?`<button class="ib" data-act="obback" aria-label="Back">${ic('back')}</button>`:''}<div class="bar" role="progressbar" aria-valuenow="${i+1}" aria-valuemax="${OB.length}"><i style="width:${(i+1)/OB.length*100}%"></i></div><span class="note-s">${i+1}/${OB.length}</span></div>
+ <h1>${esc(st.q)}</h1><p class="ss">${esc(st.s)}</p>${st.r()}</div>
+ <div class="obf"><div><button class="btn ghost" data-act="obskip">${i===OB.length-1?'Skip':'Skip'}</button><button class="btn pri" style="flex:1" data-act="obnext">${i===OB.length-1?'Finish':'Continue'}</button></div></div>`}
+function persona(){const w=weights();const sum=a=>a.reduce((t,k)=>t+(w[k]||0),0);const f=S.formats;
+ const c=[['The Knowledge Seeker',sum(['science','space','history','ai','psychology'])+(f.includes('article')?1:0)+(f.includes('doc')?1:0),'science, history and how things work'],
+ ['The Cinematic Soul',sum(GENRES)/2+(f.includes('movie')?2:0)+(f.includes('series')?1.5:0),'film and series genres'],
+ ['The Music Voyager',sum(MUSICG)+(f.includes('music')?2:0),'music genres and listening moods'],
+ ['The Culture Enthusiast',sum(['culture','travel','food','japan','art']),'culture, travel and food'],
+ ['The Creative Thinker',sum(['marketing','art','architecture','photography','fashion']),'marketing, art and design'],
+ ['The Lifelong Learner',sum(['personal development','productivity','business','entrepreneurship','finance'])+(f.includes('book')?1:0)+(f.includes('podcast')?1:0),'growth, business and books']];
+ c.sort((a,b)=>b[1]-a[1]);if(c[0][1]<2)return['The Curious Explorer','a wide spread of picks — nothing dominates yet'];
+ if(c[1][1]>c[0][1]*.85&&c[0][1]>3)return['The Curious Explorer',`a near-even mix of ${c[0][2]} and ${c[1][2]}`];return[c[0][0],c[0][2]]}
+function vDone(){const p=persona();const w=weights();const top=Object.entries(w).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,8);
+ return`<div class="pre"><div class="logo">u</div><h1 style="font-size:clamp(34px,9vw,54px);margin:24px 0 8px;line-height:1.05">Your world, curated.</h1><p style="color:var(--mute);margin:0 0 22px">Your Entertainment DNA and Lifestyle Profile are ready, ${esc(S.name)}.</p>
+ <div class="persona" style="width:min(460px,100%);text-align:left"><span class="note-s">Your content personality</span><h2>${esc(p[0])}</h2><p class="note-s" style="color:#e4e4e7">Based on your selections: ${esc(p[1])}.</p><div class="chips" style="margin-top:10px">${top.map(([t])=>`<span class="chip">${esc(TN(t))}</span>`).join('')||'<span class="note-s">Add interests later to sharpen this.</span>'}</div></div>
+ <button class="btn pri" style="margin-top:24px;min-width:260px" data-act="finish">Show me my homepage</button></div>`}
+
+/* ============ routine & daily logic ============ */
+const KIND={morning:{l:'Start your day',cats:()=>['music','article','podcast'],t:()=>15,ctx:()=>'morning'},
+ commute:{l:'Morning commute',cats:()=>driving()?AUDIO:['podcast','audiobook','article','music','youtube'],t:()=>+S.life.cMins||30,ctx:()=>driving()?'drive':'commute'},
+ workout:{l:'Workout',cats:()=>['music','podcast'],t:()=>45,ctx:()=>'workout'},
+ lunch:{l:'Lunch break',cats:()=>['article','youtube','podcast'],t:()=>15,ctx:()=>'lunch'},
+ home:{l:'Head home',cats:()=>driving()?['music','podcast']:['music','podcast','youtube','article'],t:()=>+S.life.cMins||30,ctx:()=>driving()?'drive':'commute'},
+ evening:{l:'Evening entertainment',cats:()=>weekendish()?['movie','series','doc']:['series','movie','doc'],t:()=>weekendish()?180:130,ctx:()=>'evening'},
+ bed:{l:'Before bed',cats:()=>['book','article','music','audiobook'],t:()=>30,ctx:()=>'bed'},
+ focus:{l:'Deep work',cats:()=>['music'],t:()=>60,ctx:()=>'focus'}};
+const weekendish=()=>{const d=new Date(),w=d.getDay();return w===0||w===6||(w===5&&d.getHours()>=16)};
+function buildRoutine(){const L=S.life,c=+L.cMins>0&&L.mode!=='wfh',dr=L.mode==='car';
+ S.routine=[{id:'r1',label:'Start your day',time:fromMin(toMin(L.wake)+20),kind:'morning',on:true},
+ {id:'r2',label:dr?'Drive to work':'Morning commute',time:L.cStart,kind:'commute',on:c},
+ L.gym&&{id:'r3',label:'Workout',time:L.gym,kind:'workout',on:true},
+ {id:'r4',label:'Lunch break',time:L.lunch,kind:'lunch',on:true},
+ {id:'r5',label:dr?'Drive home':'Ride home',time:L.home,kind:'home',on:c},
+ {id:'r6',label:'Evening entertainment',time:L.eve,kind:'evening',on:true},
+ {id:'r7',label:'Before bed',time:fromMin(toMin(L.bed)-30),kind:'bed',on:true}].filter(Boolean);S.day=null}
+const slots=()=>(S.routine||[]).slice().sort((a,b)=>toMin(a.time)-toMin(b.time));
+function slotRec(sl,ex=[],seed=''){const k=KIND[sl.kind]||KIND.morning;return recs({cats:k.cats(),time:k.t(),ctx:k.ctx(),ex,seed:sl.id+seed,n:1})[0]}
+function dayPicks(){if(!S.day||S.day.date!==today())S.day={date:today(),p:{},seed:{}};const used=Object.values(S.day.p);
+ for(const sl of slots()){if(!S.day.p[sl.id]){const ut=used.map(id=>BY[id]&&BY[id].t);const r=slotRec(sl,[...used,...ITEMS.filter(i=>ut.includes(i.t)).map(i=>i.id)],S.day.seed[sl.id]||'');if(r){S.day.p[sl.id]=r.it.id;used.push(r.it.id)}}}return S.day.p}
+function slotWhy(sl,it){const r=score(it,{all:1,cats:null,time:KIND[sl.kind].t(),ctx:KIND[sl.kind].ctx()});return r?r.why:''}
+function dailyEdit(){if(S.edit&&S.edit.date===today()&&S.edit.ids.every(id=>BY[id]))return S.edit.ids;const order=['music','article','podcast','youtube','movie','series','book','doc','audiobook'];
+ const pref=order.filter(c=>S.formats.includes(c));const use=pref.length?pref:order;const out=[];
+ for(const c of use){if(c==='series'&&out.some(id=>BY[id].c==='movie'))continue;if(c==='doc'&&out.some(id=>['movie','series'].includes(BY[id].c)))continue;
+  const r=recs({cats:[c],seed:'edit',ex:out,n:1})[0];if(r&&r.s>2.5)out.push(r.it.id);if(out.length>=5)break}
+ if(!out.length)recs({n:3,mix:1}).forEach(r=>out.push(r.it.id));S.edit={date:today(),ids:out};save();return out}
+function heroCtx(){const d=new Date(),dow=d.getDay(),now=nowMin();
+ const plan=S.plans.filter(p=>daysTo(p.date)>=0).sort((a,b)=>a.date<b.date?-1:1)[0];
+ if(plan&&daysTo(plan.date)<=45){const ids=plan.items.filter(id=>!plan.done.includes(id)&&BY[id]).slice(0,3);if(ids.length)return{t:/^(preparing|getting|starting|learning|prepare)/i.test(plan.name)?`${plan.name}?`:`Preparing for ${plan.name}?`,s:daysTo(plan.date)===0?'It\'s today — a last look before you go.':`${daysTo(plan.date)} day${daysTo(plan.date)>1?'s':''} to go. Here's what's next on your list.`,r:ids.map(id=>({it:BY[id],why:`For ${plan.name}`})),act:'plan',arg:plan.id}}
+ const sl=slots().filter(s=>s.on).find(s=>{const t=toMin(s.time);return now>=t-50&&now<=t+40});
+ const T={morning:'Start your day well.',commute:driving()?'Your drive, curated — audio only.':'Your morning commute, curated.',workout:'Your workout, soundtracked.',lunch:'Make the most of your lunch break.',home:driving()?'Your drive home, sorted.':'Your ride home, sorted.',evening:'Your evening, sorted.',bed:'Something interesting before you sleep.',focus:'Settle into deep work.'};
+ let title,sub,o;
+ if((dow===5&&now>=17*60)||dow===6||(dow===0&&now<20*60)){title=dow===5?'Your Friday night, sorted.':'Your weekend, curated.';sub='Films and series you haven\'t seen yet.';o={cats:['movie','series','doc'],ctx:'weekend'}}
+ else if(sl){title=T[sl.kind];const k=KIND[sl.kind];sub=`${sl.label} · ${hm12(sl.time)}${sl.kind==='commute'||sl.kind==='home'?` · ${S.life.cMins} min`:''}`;o={cats:k.cats(),ctx:k.ctx(),time:k.t()}}
+ else if(now<11*60){title='Your morning, curated.';sub='Easy picks to start the day.';o={ctx:'morning',cats:['music','article','podcast']}}
+ else if(now<16*60){title='Make the most of your break.';sub='Short, worthwhile picks.';o={time:15,cats:['article','youtube','podcast']}}
+ else if(now<22*60){title='Your evening, sorted.';sub='Something good for tonight.';o={ctx:'evening',cats:['movie','series','doc']}}
+ else{title='Something interesting before you sleep.';sub='Calm, short and good.';o={ctx:'bed',cats:['book','article','music']}}
+ return{t:title,s:sub,r:recs({...o,mood:S.mood,n:3,seed:'hero'})}}
+
+/* ============ views ============ */
+function header(t,s){return`<div class="top"><div class="gr"><h1>${t}</h1>${s?`<p>${s}</p>`:''}</div><button class="ib" data-act="sub" data-arg="notifs" aria-label="Notifications">${ic('bell')}${unread()?`<span class="dot">${unread()}</span>`:''}</button><button class="ib av" data-act="sub" data-arg="profile" aria-label="Profile">${esc((S.name||'U')[0].toUpperCase())}</button></div>`}
+function vHome(){
+ if(booting)return header('Curating…','Building your homepage')+`<div class="sk" style="height:220px;margin-top:16px;border-radius:24px"></div>${[1,2,3].map(()=>`<div class="sk" style="height:22px;width:50%;margin:28px 0 12px"></div><div style="display:flex;gap:12px">${[1,2,3].map(()=>`<div class="sk" style="width:138px;height:200px;flex:none"></div>`).join('')}</div>`).join('')}`;
+ const h=new Date().getHours(),g=h<5?'Still up':h<12?'Good morning':h<17?'Good afternoon':'Good evening';
+ const lines={'Good morning':'Let\'s make today interesting.','Good afternoon':'Got a moment? We\'ve got something good.','Good evening':'What are you in the mood for?','Still up':'Something calm, maybe?'};
+ const hero=heroCtx(),o={mood:S.mood,time:S.time},ed=dailyEdit(),edDone=ed.filter(isDone).length;
+ const H=[];const used=[];const take=(list,n=10)=>{const out=list.filter(r=>!used.includes(r.it.id)).slice(0,n);return out};
+ H.push(header(`${g}, ${esc(S.name)}.`,lines[g]));
+ H.push(`<form class="search" data-form="homeask" role="search"><span style="color:var(--mute)">${ic('spark')}</span><input name="q" placeholder="Tell us what you're in the mood for…" aria-label="Ask for recommendations"><button type="submit" aria-label="Ask">${ic('send',18)}</button></form>`);
+ H.push(`<button class="edit" data-act="sub" data-arg="edit"><span class="st">${ed.slice(0,4).map(id=>mini(BY[id])).join('')}</span><span style="flex:1;text-align:left"><b style="display:block">Your Daily Edit</b><span class="note-s">${ed.length} picks for today · ${edDone}/${ed.length} done</span></span>${ic('chev')}</button>`);
+ H.push(`<button class="decide" data-act="tab" data-arg="pick">${ic('dice',28)}<span style="flex:1"><b>Can't decide? Get one pick</b><span>One suggestion. Don't like it? Tap for another.</span></span>${ic('chev')}</button>`);
+ H.push(seasonRow());
+ H.push(`<section class="hero"><h2>${esc(hero.t)}</h2><p class="hs">${esc(hero.s)}</p>${hero.r.length?`<div class="hgrid">${tile(hero.r[0],'wide')}<div class="hside">${hero.r.slice(1).map(r=>li(r)).join('')}</div></div>`:'<p class="note-s">Nothing fits this moment in the sample catalogue.</p>'}${hero.act?`<button class="btn sm ghost" style="margin-top:12px" data-act="sub" data-arg="plan:${hero.arg}">Open plan</button>`:''}</section>`);
+ H.push(`<p class="lab">How are you feeling?</p><div class="chips sc">${MOODS.map(([k,l])=>chip('mood',k,l,S.mood===k)).join('')}</div><p class="lab">How much time do you have?</p><div class="chips sc">${TIMES.map(([m,l])=>chip('time',m,l,+S.time===m)).join('')}</div>`);
+ const top=take(recs({...o,mix:2,n:14}));top.slice(0,10).forEach(r=>used.push(r.it.id));
+ const head=S.mood||S.time?`Picked for ${[S.mood&&MOODN[S.mood].toLowerCase(),S.time&&TIMES.find(t=>t[0]==+S.time)[1]].filter(Boolean).join(' · ')}`:'Recommended for You';
+ H.push(row(head,top.slice(0,10),{sub:S.mood||S.time?'Updates as you change mood or time.':''}));
+ const CR=[['movie',S.mood?'Movies for Your Mood':'Movies You\'ll Love'],['series','Your Next Binge'],['music','Songs You\'ll Love'],['podcast','Podcasts Worth Your Time'],['article','Interesting Reads'],['book','Books You Might Love'],['youtube','YouTube Picks for You'],['doc','Documentaries to Explore'],['audiobook','Listen on the Go']];
+ const order=CR.slice().sort((a,b)=>(S.formats.includes(b[0])?1:0)-(S.formats.includes(a[0])?1:0));
+ const cat=order.filter(c=>S.formats.includes(c[0])||!S.formats.length);
+ cat.forEach(([c,l],i)=>{H.push(row(l,take(recs({...o,cats:[c],n:12})),{more:'excat',arg:c}));if(i===1){const lk=liked().map(id=>BY[id]).filter(Boolean);if(lk.length){const l0=lk[Math.floor(rnd(today())*lk.length)];H.push(row(`Because You Liked ${l0.t}`,take(recs({...o,tags:l0.g.filter(t=>!['drama','documentary'].includes(t)),ex:[l0.id],n:10,why:`Shares themes with ${l0.t}`}))))}}
+  if(i===2)H.push(row('Hidden Gems',take(recs({...o,gem:1,only:x=>x.gem,n:10})),{sub:'Underrated picks that rarely surface on big platforms.'}))});
+ if(weekendish())H.push(row('Your Weekend, Curated',take(recs({cats:['movie','series','doc'],ctx:'weekend',mood:S.mood,n:10,seed:'wk'}))));
+ H.push(row('Recent in Your Interests',take(recs({...o,recent:1,only:x=>x.y>=2019,n:10})),{sub:'Released 2019 or later. Live trending data needs catalogue APIs.'}));
+ H.push(row('Rediscover the Classics',take(recs({...o,classic:1,only:x=>x.y<2005,n:10}))));
+ const other=CK.filter(c=>S.formats.length&&!S.formats.includes(c));
+ if(other.length)H.push(row('Something New to Explore',take(recs({cats:other,mix:2,n:10,seed:'new'})),{sub:'From formats you didn\'t pick — in case they surprise you.'}));
+ H.push(`<p class="note-s" style="margin:28px 0 8px">Sample catalogue of ${ITEMS.length} real titles · durations approximate · availability links open search pages, not verified listings.</p>`);
+ return H.join('')}
+const PICKCATS=[['watch','Watch',['movie','series','doc','youtube']],['listen','Listen',['podcast','music','audiobook']],['read','Read',['book','article']],['any','Anything',null]];
+const PVERB={watch:'Where to watch',listen:'Listen now',read:'Start reading',any:'Open it'};
+const cdTxt=d=>d>1?`in ${d} days`:d===1?'tomorrow':d===0?'today':'out now';
+const PLATC={Netflix:'#e50914','Prime Video':'#1399ff',JioHotstar:'#1f3fae',SonyLIV:'#6b3fd6',ZEE5:'#8230c6','Apple TV+':'#555','In theatres':'#b8860b'};
+const plat=p=>`<span class="plat" style="background:${PLATC[p]||'#555'}">${esc(p)}</span>`;
+const appChips=()=>`<div class="chips sc">${APPS.filter(a=>a[0]!=='youtube').map(([k,l])=>chip('app',k,l,S.subs.includes(k))).join('')}${chip('app','none','None of these',noApps())}</div>`;
+function appBadge(it){const a=appOf(it);if(!['movie','series','doc'].includes(it.c))return'';
+ if(!a)return`<div class="note-s" style="margin-top:8px">${ic('globe',14)} Streaming availability changes — <a href="https://www.justwatch.com/in/search?q=${encodeURIComponent(it.t)}" target="_blank" rel="noopener" style="text-decoration:underline">check JustWatch</a></div>`;
+ const m=onMyApps(it);return`<div style="margin-top:8px">${plat(APPN[a])}<span class="note-s">${m===true?'✓ on an app you have':m===false?'not on your apps':''}</span></div>`}
+function pickState(){const t=today();if(!S.pick||S.pick.date!==t)S.pick={date:t,skip:[],cur:null,n:0,cat:(S.pick&&S.pick.cat)||'watch'};return S.pick}
+function pickPool(){const P=pickState(),cats=PICKCATS.find(c=>c[0]===P.cat)[2];return recs({cats,mood:S.mood,time:S.time,n:60,mix:cats?null:3,seed:'pick'}).filter(r=>!P.skip.includes(r.it.id)&&onMyApps(r.it)!==false).slice(0,15)}
+function nextPick(){const P=pickState(),pool=pickPool().filter(r=>r.it.id!==P.cur);if(!pool.length){P.cur=null;return}
+ const w=pool.map((r,i)=>pool.length-i),tot=w.reduce((a,b)=>a+b,0);let x=Math.random()*tot,k=0;while(x>w[k]){x-=w[k];k++}P.cur=pool[k].it.id;P.n++;save()}
+function vPick(){const P=pickState();let pool=pickPool();if(!P.cur||!pool.some(r=>r.it.id===P.cur)){nextPick();pool=pickPool()}
+ const cur=pool.find(r=>r.it.id===P.cur);
+ let h=header('Just tell me what to watch','One pick. Not for you? Get another. No scrolling.');
+ h+=`<div class="seg" role="tablist" style="margin-top:14px">${PICKCATS.map(([k,l])=>`<button class="${P.cat===k?'on':''}" data-act="pcat" data-arg="${k}" role="tab">${l}</button>`).join('')}</div>`;
+ const tune=`<p class="lab" style="margin-top:22px">Streaming apps you have</p>${appChips()}<p class="lab">Tune the pick · mood</p><div class="chips sc">${MOODS.map(([k,l])=>chip('mood',k,l,S.mood===k)).join('')}</div><p class="lab">Time you have</p><div class="chips sc">${TIMES.map(([m,l])=>chip('time',m,l,+S.time===m)).join('')}</div>`;
+ if(!cur)return h+tune+`<div class="empty" style="margin-top:18px"><b>That's every pick that fits right now</b>You've passed on ${P.skip.length} today. Change the mood or time, or start the shortlist again.</div><div style="text-align:center"><button class="btn pri" data-act="preset">${ic('refresh',18)} Start again</button></div>`;
+ const it=cur.it,left=pool.length-1;
+ return h+`<article class="pick" aria-live="polite"><div class="pa">${art(it,'',CATS[it.c].sh==='poster'?'poster':'sq')}</div><div>
+  <span class="note-s">Pick #${P.n} · ${esc(CATS[it.c].one)}${it.y>1000?' · '+it.y:''} · ${esc(dur(it))}</span>
+  <h2>${esc(it.t)}</h2><span class="note-s">${esc(it.c==='article'?it.pub:it.by)}</span>${appBadge(it)}
+  ${it.r?`<div><a class="imdb" href="https://www.imdb.com/title/${it.imdb}/" target="_blank" rel="noopener">IMDb <b>${it.r.toFixed(1)}</b>/10</a></div>`:''}</div><div class="pb">
+  <p style="margin:12px 0 0">${esc(it.d)}</p>
+  <div class="why">${ic('spark',16)} <b>Why this:</b> ${esc(cur.why)}</div>
+  <div class="pbtns"><a class="btn pri big" href="${esc(link(it))}" target="_blank" rel="noopener">${ic('play',18)} ${PVERB[P.cat]}</a>
+  <button class="btn" data-act="pnext" style="grid-column:1/-1">Not this — show me another</button><button class="btn ghost" data-act="pseen">Seen it</button>
+  <button class="btn ghost ${isSaved(it.id)?'on':''}" data-act="save" data-id="${it.id}">${isSaved(it.id)?'Saved':'Save for later'}</button></div>
+  <p class="note-s" style="margin-top:12px">${left} more in today's shortlist${P.skip.length?` · ${P.skip.length} passed`:''}. Passed picks come back tomorrow. <button class="lnk" data-act="open" data-id="${it.id}" style="display:inline;padding:0">More details</button></p></div></article>`+tune}
+function seasonRow(){const d1=daysTo('2026-12-17'),d2=daysTo('2026-12-25'),hp=JBY.j10.ids.reduce((t,id)=>t+BY[id].m,0),wk=RELEASES.length;
+ const c=[[28,'In theatres now','How long will it run?','Maatrubhumi, Eetha and Ramayana — run estimates, booking links and a ticket-price tracker.','cinema'],[355,`Doomsday · ${cdTxt(d1)}`,'Get ready for Doomsday','Binge the Marvel and X-Men films that set it up — 7 picks.','journey:j2'],
+ [250,`Christmas · ${cdTxt(d2)}`,'Time for a Harry Potter marathon',`All 8 films, ${Math.floor(hp/60)}h ${hp%60}m — before the new series lands on JioHotstar on 25 Dec.`,'journey:j10'],
+ [200,'This week',hasApps()?'New on your apps this week':'New on OTT this week',hasApps()?(noApps()?'Nothing free this week — see what\'s new on paid apps.':`${RELEASES.filter(r=>S.subs.includes(APPOF[r[3]])).length} new on ${S.subs.map(k=>APPN[k]).join(', ')} — out of ${wk} this week.`):`${wk} new films and series on Netflix, Prime Video, JioHotstar and SonyLIV.`,'releases']];
+ return`<section class="sec"><div class="sh"><h2>This Week & This Season</h2><button class="lnk" data-act="sub" data-arg="releases">See all</button></div><p class="ss">What's out, what's coming, and what to binge before it does.</p><div class="row">${c.map(([h,cd,t,s2,a])=>`<button class="evc" style="--h:${h}" data-act="sub" data-arg="${a}"><span><span class="cd">${esc(cd)}</span><b>${esc(t)}</b><span class="note-s">${esc(s2)}</span></span><span class="note-s" style="display:flex;align-items:center;gap:4px;margin-top:10px">Open ${ic('chev',16)}</span></button>`).join('')}</div></section>`}
+/* In-theatre runs. Box office: Sacnilk / Outlook / Koimoi / FilmiBeat via search, checked 8 Dec 2026.
+   Run length and price curves are ESTIMATES from a simple model, anchored on the few reported prices. */
+const THEATRE=[
+{id:'t1',t:'Maatrubhumi: May War Rest in Peace',sh:'Maatrubhumi',rel:'2026-12-04',l:'Hindi',by:'Apoorva Lakhia · Salman Khan, Chitrangada Singh',g:['war','historical','drama'],d:'A war drama inspired by the 2020 Galwan Valley clash between Indian and Chinese troops.',
+ box:'₹6.75 Cr net on Friday and ₹7.00 Cr on Saturday at about 18% occupancy. Advance bookings for Wed 9 Dec were near 13% occupancy.',hold:'weak',run:[2,3],why:'A flat first weekend, and Avengers: Doomsday takes over screens from 17 Dec.',base:325,baseNote:'Average advance-booking ticket price (Sacnilk)',anch:{1:[325,'Advance-booking average, Sacnilk']}},
+{id:'t2',t:'Eetha',sh:'Eetha',rel:'2026-12-04',l:'Hindi',by:'Laxman Utekar · Shraddha Kapoor',g:['biography','music','drama'],d:'A biographical musical drama that overtook Maatrubhumi at the box office over its first weekend.',
+ box:'₹6.15 Cr net on Friday, then ₹9.50 Cr on Saturday (up 54%). It took the lead by Sunday.',hold:'good',run:[3,4],why:'Strong word of mouth, though Doomsday (17 Dec) and King (24 Dec) will still cut its shows.',base:300,baseNote:'Estimated — typical Hindi 2D multiplex price',anch:{}},
+{id:'t3',t:'Ramayana: Part 1',sh:'Ramayana',rel:'2026-11-05',l:'Hindi, Telugu, Tamil, Kannada, Malayalam',by:'Nitesh Tiwari · Ranbir Kapoor, Yash, Sai Pallavi',g:['mythology','epic','fantasy'],d:'The record-breaking epic, now in its fifth week with fewer shows.',
+ box:'₹1,063.90 Cr net in India after 31 days. It made ₹3.2 Cr on its fifth Friday from about 3,269 shows.',hold:'fading',run:[6,7],why:'It is past its peak and down to its last shows; Doomsday will take most of the screens left.',base:536,baseNote:'Opening-week average across formats (FlickOnClick)',anch:{1:[536,'Opening-week average incl. IMAX/3D, FlickOnClick'],3:[99,'₹99 2D tickets in select theatres from 24 Nov, Outlook']}}];
+const CURVE={weak:[1,.8,.66,.58,.55,.52,.5,.5],good:[1,.9,.78,.68,.6,.55,.52,.5],fading:[1,.72,.55,.48,.44,.42,.4,.4]};
+const CITIES=[['national-capital-region-ncr','Delhi-NCR'],['mumbai','Mumbai'],['bengaluru','Bengaluru'],['hyderabad','Hyderabad'],['chennai','Chennai'],['pune','Pune'],['kolkata','Kolkata'],['ahmedabad','Ahmedabad']];
+const addD=(d,n)=>{const[a,b,c]=d.split('-').map(Number);const x=new Date(a,b-1,c+n);return ymd(x)};
+const dmy=d=>new Date(d+'T00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'});
+const weekOf=f=>Math.max(1,Math.floor(-daysTo(f.rel)/7)+1);
+const rs=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+function tPrice(f,w){/* typical weekend price, cheapest weekday price */const a=f.anch[w];const typ=a&&a[0]>150?a[0]:Math.round(f.base*CURVE[f.hold][Math.min(w-1,7)]/5)*5;
+ const low=a&&a[0]<=150?a[0]:Math.max(99,Math.round(typ*.62/5)*5);return{typ,low,real:!!a,note:a?a[1]:''}}
+function tVerdict(f,B){const cw=weekOf(f),last=f.run[1],ott=addD(f.rel,56),P=w=>tPrice(f,w);const now=P(cw);
+ if(cw>last)return{k:'ott',t:'Probably leaving theatres',s:`Most screens will have dropped it by now. It can reach streaming from about ${dmy(ott)} at the earliest.`};
+ if(now.typ<=B)return{k:'buy',t:'Buy now — fits your budget',s:`Weekend tickets this week should be around ${rs(now.typ)}, inside your ${rs(B)} limit.`};
+ if(now.low<=B)return{k:'buy',t:'Book a weekday show this week',s:`Weekend seats run about ${rs(now.typ)}, but Mon–Thu morning shows should be close to ${rs(now.low)}. Check for Tuesday offers.`};
+ for(let w=cw+1;w<=last;w++){const p=P(w);if(p.low<=B){const st=addD(f.rel,(w-1)*7);return{k:'wait',t:`Wait for week ${w} (from ${dmy(st)})`,s:`Weekday tickets should drop to about ${rs(p.low)}. ${w>f.run[0]?'Risky: it may be down to a few shows by then.':'It should still be showing widely.'}`}}}
+ return{k:'ott',t:'Wait for streaming',s:`Prices probably won't reach ${rs(B)} while it is still in theatres. Hindi films usually reach OTT 8 weeks after release, so about ${dmy(ott)}.`}}
+function tChart(f,B){const n=f.run[1]+1,cw=weekOf(f),W=340,H=150,px=30,py=16;const pts=[...Array(n-1)].map((_,i)=>tPrice(f,i+1));const mx=Math.max(B,...pts.map(p=>p.typ))*1.12;
+ const X=i=>px+i*(W-px-10)/(n-1),Y=v=>H-py-(v/mx)*(H-py*2);const line=(k)=>pts.map((p,i)=>`${X(i).toFixed(1)},${Y(p[k]).toFixed(1)}`).join(' ');
+ let g=`<line x1="${px}" x2="${W-10}" y1="${Y(B)}" y2="${Y(B)}" stroke="#2fbf71" stroke-dasharray="4 4" stroke-width="1.2"/><text x="${W-12}" y="${Y(B)-4}" text-anchor="end" font-size="9" fill="#2fbf71">your budget ${rs(B)}</text>`;
+ if(cw<=n-1)g+=`<rect x="${X(cw-1)-9}" y="${py-6}" width="18" height="${H-py*2+12}" rx="5" fill="currentColor" opacity=".08"/><text x="${X(cw-1)}" y="${py-8}" text-anchor="middle" font-size="9" fill="currentColor" opacity=".7">now</text>`;
+ g+=`<polyline points="${line('typ')}" fill="none" stroke="var(--acc)" stroke-width="2.2" stroke-linejoin="round"/><polyline points="${line('low')}" fill="none" stroke="var(--acc2)" stroke-width="2" stroke-dasharray="5 3" stroke-linejoin="round"/>`;
+ pts.forEach((p,i)=>{g+=`<circle cx="${X(i)}" cy="${Y(p.typ)}" r="${p.real&&p.typ===f.anch[i+1]?.[0]?4.2:2.6}" fill="${p.real&&p.typ===f.anch[i+1]?.[0]?'#fff':'var(--acc)'}" stroke="var(--acc)" stroke-width="1.5"/><circle cx="${X(i)}" cy="${Y(p.low)}" r="${p.real&&p.low===f.anch[i+1]?.[0]?4.2:2.2}" fill="${p.real&&p.low===f.anch[i+1]?.[0]?'#fff':'var(--acc2)'}" stroke="var(--acc2)" stroke-width="1.5"/><text x="${X(i)}" y="${H-3}" text-anchor="middle" font-size="9" fill="currentColor" opacity=".6">W${i+1}</text>`});
+ g+=`<text x="${X(n-1)+8}" y="${H-3}" text-anchor="end" font-size="9" fill="currentColor" opacity=".6">OTT</text><text x="${X(n-1)+8}" y="${Y(0)-4}" text-anchor="end" font-size="9" fill="#8b8bff">~${dmy(addD(f.rel,56))}</text>`;
+ [0,.5,1].forEach(k=>{const v=Math.round(mx*k/50)*50;g+=`<text x="${px-4}" y="${Y(v)+3}" text-anchor="end" font-size="8" fill="currentColor" opacity=".45">${v}</text>`});
+ return`<svg class="pchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Estimated ticket price by week for ${esc(f.sh)}">${g}</svg>`}
+let CINSEG='now';
+function vCinema(){const B=+S.budget||250,city=S.city;const bms=city?`https://in.bookmyshow.com/explore/movies-${city}`:'https://in.bookmyshow.com/';
+ const seg=`<div class="seg" role="tablist" style="margin-top:12px">${[['now','Now showing'],['price','Ticket price tracker']].map(([k,l])=>`<button class="${CINSEG===k?'on':''}" data-act="cinseg" data-arg="${k}" role="tab">${l}</button>`).join('')}</div>`;
+ const cityRow=`<p class="lab">Your city (for showtimes)</p><div class="chips sc">${CITIES.map(([k,l])=>chip('city',k,l,city===k)).join('')}</div>`;
+ const head=back()+`<h1 style="font-size:28px">In theatres now</h1><p class="ss">How long each film is likely to stay, where to book, and when tickets get cheaper.</p>`+seg;
+ if(CINSEG==='now')return head+cityRow+THEATRE.map(f=>{const cw=weekOf(f),a=addD(f.rel,f.run[0]*7),b=addD(f.rel,f.run[1]*7),left=Math.max(0,daysTo(b)),it={id:f.id,c:'movie',t:f.sh,by:f.by,y:2026,g:f.g,md:[],m:0};
+  return`<article class="film"><div class="fh">${mini(it)}<div><span class="note-s">Released ${dmy(f.rel)} · week ${cw} · ${esc(f.l)}</span><b style="display:block;font-size:20px;line-height:1.2;margin:2px 0">${esc(f.t)}</b><span class="note-s">${esc(f.by)}</span></div></div>
+  <p style="margin:10px 0 0">${esc(f.d)}</p>
+  <div class="stat"><span><b>${cw>f.run[1]?'Leaving':`${dmy(a)}–${dmy(b)}`}</b><span class="note-s">likely leaves most theatres</span></span><span><b>${left>13?`~${Math.round(left/7)} weeks`:left?`~${left} days`:'Leaving'}</b><span class="note-s">left in theatres, roughly</span></span><span><b>${dmy(addD(f.rel,56))}</b><span class="note-s">earliest on OTT</span></span></div>
+  <p class="note-s" style="margin-top:10px"><b>Box office:</b> ${esc(f.box)} <b>Why this estimate:</b> ${esc(f.why)}</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><a class="btn sm pri" href="${bms}" target="_blank" rel="noopener">${ic('clock',16)} Showtimes &amp; booking${city?` · ${esc(CITIES.find(c=>c[0]===city)[1])}`:''}</a><a class="btn sm" href="https://www.district.in/movies/" target="_blank" rel="noopener">District</a><button class="btn sm ghost" data-act="cinprice" data-arg="${f.id}">${ic('down',16)} Price trend</button></div></article>`}).join('')+
+  `<p class="note-s" style="margin-top:18px">How long a film stays is an estimate: its first-weekend trend, the big releases coming next, and the industry's 8-week theatre-to-OTT window for Hindi films. Booking buttons open ${city?'your city\'s':'the'} listings on BookMyShow or District — live showtimes can't load inside this prototype. ${city?'':'Pick your city above to go straight to local listings.'}</p>`;
+ /* price tracker */
+ return head+`<div class="panel" style="margin-top:14px"><div class="bud"><b>Budget per ticket</b><input type="range" min="100" max="600" step="10" value="${B}" data-act-input="budget" aria-label="Budget per ticket"><b style="min-width:60px;text-align:right" id="budv">${rs(B)}</b></div>
+  <div class="bud" style="margin-top:8px"><span class="note-s">Seats</span>${[1,2,3,4].map(n=>chip('seats',n,String(n),+S.seats===n)).join('')}<span class="note-s" style="margin-left:auto">Total for ${S.seats}: <b>${rs(B*S.seats)}</b></span></div></div>
+  <div class="legend"><span><i style="background:var(--acc)"></i>Typical weekend price</span><span><i style="background:var(--acc2)"></i>Cheapest weekday show</span><span><i style="background:#2fbf71"></i>Your budget</span><span>○ reported price · • estimate</span></div>`+
+  THEATRE.map(f=>{const cw=weekOf(f),v=tVerdict(f,B),pts=[...Array(f.run[1])].map((_,i)=>tPrice(f,i+1)),hi=Math.max(...pts.map(p=>p.typ)),lo=Math.min(...pts.map(p=>p.low)),now=tPrice(f,Math.min(cw,f.run[1])),al=S.palert[f.id];
+  return`<article class="film" id="pr-${f.id}"><span class="note-s">Week ${cw} · released ${dmy(f.rel)}</span><b style="display:block;font-size:20px;margin:2px 0">${esc(f.sh)}</b>
+  <div class="stat"><span><b>${rs(hi)}</b><span class="note-s">highest (opening)</span></span><span><b>${rs(now.typ)}</b><span class="note-s">this week, weekend</span></span><span><b>${rs(lo)}</b><span class="note-s">lowest expected</span></span></div>
+  ${tChart(f,B)}
+  <div class="verdict v-${v.k}"><b>${esc(v.t)}</b>${esc(v.s)}</div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn sm ${al?'on':''}" data-act="palert" data-arg="${f.id}">${ic('bell',16)} ${al?`Alert set at ${rs(al)}`:`Alert me when it drops to ${rs(B)}`}</button><a class="btn sm ghost" href="${bms}" target="_blank" rel="noopener">Check today's prices</a></div>
+  <p class="note-s" style="margin-top:8px">Starting price: ${esc(f.baseNote)}.${Object.values(f.anch).length?' Reported: '+Object.entries(f.anch).map(([w,a])=>`week ${w} ${rs(a[0])} (${esc(a[1])})`).join('; ')+'.':''}</p></article>`}).join('')+
+  `<div class="panel" style="margin-top:16px"><b>Ways to pay less</b><ul class="note-s" style="margin:8px 0 0 18px;line-height:1.6"><li>Prices peak on the first weekend (Fri–Sun), when chains use dynamic pricing.</li><li>Mon–Thu, and especially morning shows, are cheaper. Some chains have run ₹99 Tuesday offers.</li><li>Big hits sometimes cut prices later in their run — Ramayana went to ₹99 in select theatres in its third week.</li><li>If a film never gets near your budget, its OTT date is usually about 8 weeks after release.</li></ul></div>
+  <p class="note-s" style="margin-top:14px">This works like a price-history tracker, but cinema ticket history isn't published, so the curves are a model: a starting price, a week-by-week decline based on how the film is holding, and a weekday discount. Points with a white centre are prices reported in the press. Alerts are simulated. A live version would read prices from BookMyShow or PVR INOX and track them daily.</p>`}
+function vReleases(){const inWeek=today()>='2026-12-07'&&today()<='2026-12-13';const by={};const mine=r=>noApps()?false:S.subs.includes(APPOF[r[3]]);
+ const filt=hasApps()&&S.relMine,shown=filt?RELEASES.filter(mine):RELEASES,hidden=RELEASES.filter(r=>!shown.includes(r));shown.forEach(r=>(by[r[1]]=by[r[1]]||[]).push(r));
+ const dl=d=>new Date(d+'T00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'});
+ const relRow=r=>{const it=relItem(r),on=S.remind.includes(r[0]),off=hasApps()&&!mine(r);return`<div class="li" style="${off?'opacity:.55':''}"><span class="lia" style="cursor:default">${mini(it)}<span class="lit"><b>${esc(r[2])}</b><span>${plat(r[3])}${esc(CATS[r[4]].one)} · ${esc(r[5])}${off?' · not on your apps':''}</span><em>${esc(r[7])}</em></span></span><button class="x ${on?'on':''}" data-act="remind" data-arg="${r[0]}" aria-label="${on?'Reminder on':'Remind me'}" aria-pressed="${on}" style="${on?'color:var(--acc)':''}">${ic('bell',18)}</button><a class="x" href="https://www.justwatch.com/in/search?q=${encodeURIComponent(r[2].split(' · ')[0])}" target="_blank" rel="noopener" aria-label="Where to watch">${ic('chev',18)}</a></div>`};
+ return back()+`<h1 style="font-size:28px">${inWeek?'New this week':'Week of 7–13 Dec 2026'}</h1><p class="ss">Films and series arriving on Indian streaming platforms.</p>
+ <p class="lab">Your streaming apps</p>${appChips()}${hasApps()?`<div style="margin-top:10px">${chip('relmine','1',noApps()?'Show everything':'Only on my apps',S.relMine&&!noApps())}${chip('relmine','0','Show everything',!S.relMine||noApps())}</div>`:'<p class="note-s" style="margin-top:6px">Pick your apps to see only what you can actually watch.</p>'}
+ ${!shown.length?`<div class="empty"><b>Nothing new on your apps this week</b>${noApps()?'Everything this week is on a paid app. Free picks are in Explore → YouTube.':'Tap “Show everything” to see the rest.'}</div>`:''}
+ ${Object.keys(by).sort().map(d=>`<p class="dh">${dl(d)}${d===today()?' · today':''}</p>${by[d].map(relRow).join('')}`).join('')}
+ ${filt&&hidden.length?`<p class="note-s" style="margin-top:14px">${hidden.length} more this week on apps you don't have (${[...new Set(hidden.map(r=>r[3]))].join(', ')}). <button class="lnk" data-act="relmine" data-arg="0" style="display:inline;padding:0">Show them</button></p>`:''}
+ <h2 style="margin:30px 0 4px">Coming soon</h2><p class="ss">Theatre dates are for India.</p>
+ <div class="grid" style="margin-top:10px">${COMING.map(r=>{const dt=daysTo(r[1]);return`<div class="evc" style="--h:${r[8]==='j2'?355:r[8]==='j10'?250:r[0]==='c2'?32:290};width:auto"><span><span class="cd">${esc(dl(r[1]))} · ${cdTxt(dt)}</span><b>${esc(r[2])}</b><span class="note-s">${plat(r[3])}${esc(r[5])}</span><p class="note-s" style="margin-top:6px">${esc(r[7])}</p></span>${r[8]?`<button class="btn sm pri" style="margin-top:12px" data-act="sub" data-arg="journey:${r[8]}">${r[8]==='j2'?'Start the binge':'Start the marathon'}</button>`:`<button class="btn sm ${S.remind.includes(r[0])?'on':''}" style="margin-top:12px" data-act="remind" data-arg="${r[0]}">${ic('bell',16)} ${S.remind.includes(r[0])?'Reminder on':'Remind me'}</button>`}</div>`}).join('')}</div>
+ <p class="note-s" style="margin-top:22px">Snapshot checked 8 Dec 2026 from <a href="${REL_SRC}" target="_blank" rel="noopener" style="text-decoration:underline">Esquire India</a> and Indian trade reports. Dates can shift — a live version would pull from a release-calendar API. Reminders are simulated.</p>`}
+function vExplore(){const cats=[['all','All'],...CK.map(k=>[k,CATS[k].n])];
+ return header('Explore','Every format, every interest.')+`<div class="search" style="margin-top:10px">${ic('search')}<input id="exq" value="${esc(EX.q)}" placeholder="Search titles, creators, topics…" aria-label="Search catalogue"></div>
+ <div class="chips sc" style="margin-top:14px">${cats.map(([k,l])=>chip('excat',k,l,EX.cat===k)).join('')}</div>
+ ${EX.cat==='all'&&!EX.q?`<section class="sec"><div class="sh"><h2>Content Journeys</h2><button class="lnk" data-act="sub" data-arg="journeys">See all</button></div><p class="ss">Films, books, podcasts and explainers around one subject.</p><div class="row">${JOURNEYS.map(jcard).join('')}</div></section>`:''}
+ ${EX.cat==='music'?`<p class="lab">Collections</p><div class="chips sc">${MCOL.map(([k,l])=>chip('excol',k,l,EX.col===k)).join('')}</div>`:''}
+ <div id="exf">${exFilters()}</div><div id="exres">${exResults()}</div>`}
+const MCOL=[['drive','Late Night Drive'],['workout','Workout Music'],['nostalgic','Nostalgic Hits'],['focus','Focus Music'],['new','Discover New Artists']];
+function exPool(){let p=ITEMS.filter(i=>EX.cat==='all'||i.c===EX.cat);const q=EX.q.trim().toLowerCase();
+ if(q)p=p.filter(i=>(i.t+' '+i.by+' '+i.g.join(' ')+' '+i.d+' '+CATS[i.c].n).toLowerCase().includes(q));
+ if(EX.cat==='music'&&EX.col){const c=EX.col;p=p.filter(i=>c==='nostalgic'?i.md.includes('nostalgic'):c==='new'?!S.fav.includes(i.id)&&(i.gem||i.y>=2016):i.x.includes(c))}
+ return p}
+function exFilters(){const p=ITEMS.filter(i=>EX.cat==='all'||i.c===EX.cat);const tags=[...new Set(p.flatMap(i=>i.g))].sort();const langs=[...new Set(p.map(i=>i.l))].filter(l=>l!=='xx');
+ const sel=(k,opts,l)=>`<label class="f" style="margin:0"><span class="note-s">${l}</span><select data-ex="${k}">${opts.map(([v,t])=>`<option value="${esc(v)}" ${String(EX[k])===String(v)?'selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
+ return`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:16px 0">${sel('tag',[['','Any genre or topic'],...tags.map(t=>[t,TN(t)])],'Genre / topic')}${sel('lang',[['','Any language'],...langs.map(l=>[l,LN[l]||l])],'Language')}${sel('dur',[[0,'Any length'],[15,'Under 15 min'],[45,'Under 45 min'],[120,'Under 2 hours']],'Length')}${sel('sort',[['fit','Best for you'],['rated','Highest rated (IMDb)'],['short','Shortest first'],['new','Newest first'],['old','Oldest first']],'Sort')}</div>`}
+function exResults(){let p=exPool();if(EX.tag)p=p.filter(i=>i.g.includes(EX.tag));if(EX.lang)p=p.filter(i=>i.l===EX.lang);if(+EX.dur)p=p.filter(i=>i.m<=+EX.dur);
+ let r=p.map(i=>score(i,{all:1})||{it:i,s:0,why:''});
+ const so={rated:(a,b)=>(b.it.r||0)-(a.it.r||0)||b.s-a.s,fit:(a,b)=>b.s-a.s,short:(a,b)=>a.it.m-b.it.m,new:(a,b)=>b.it.y-a.it.y,old:(a,b)=>a.it.y-b.it.y}[EX.sort];r.sort(so);
+ if(!r.length)return`<div class="empty"><b>Nothing matches yet</b>Try fewer filters or another word. A live catalogue would widen results here.</div><div style="text-align:center"><button class="btn sm" data-act="exclear">Clear filters</button></div>`;
+ return`<p class="note-s">${r.length} result${r.length>1?'s':''}</p><div class="grid">${r.map(x=>tile(x,CATS[x.it.c].sh==='wide'?'sq':'')).join('')}</div>`}
+const jcard=j=>{const d=j.ids.filter(isDone).length;return`<button class="jcard" style="--h:${j.h}" data-act="sub" data-arg="journey:${j.id}"><span class="note-s" style="display:flex;gap:6px;align-items:center">${ic('route',16)} Journey · ${j.ids.length} picks</span><span><b style="display:block">${esc(j.t)}</b><span>${esc(j.s)}</span></span><span class="bar" style="margin-top:10px"><i style="width:${d/j.ids.length*100}%"></i></span></button>`};
+function vAsk(){const ex=['Suggest a movie that makes me believe in love again','Give me songs for a late-night drive','I have 20 minutes before sleeping. Suggest something interesting','Recommend movies similar to Interstellar','Suggest books that can make me a better marketer','I\'m travelling to Japan next month. What should I watch and read?','Help me understand the Marvel Cinematic Universe','I want to learn about Formula 1','Suggest something meaningful instead of scrolling Instagram','Recommend underrated content based on my interests'];
+ return header('Ask','Tell us what you\'re in the mood for.')+`<p><span class="simtag">${ic('info',14)} Simulated assistant — rule-based matching over the sample catalogue, not a live AI model</span></p>
+ ${S.chat.length?S.chat.map(msgHTML).join(''):`<div class="panel" style="margin-top:12px"><b>Try asking</b><div class="chips" style="margin-top:10px">${ex.map(q=>chip('askq',q,q,false)).join('')}</div></div>`}
+ ${thinking?`<div class="msg a"><div class="sk" style="height:14px;width:60%"></div><div class="sk" style="height:56px;margin-top:10px"></div></div>`:''}
+ <form class="ask" data-form="ask"><div class="search" style="margin:0"><input name="q" placeholder="e.g. Something short and funny in Hindi" aria-label="Message" autocomplete="off"><button type="submit" aria-label="Send">${ic('send',18)}</button></div>${S.chat.length?`<button type="button" class="lnk" data-act="clearchat">Clear conversation</button>`:''}</form>`}
+function msgHTML(m){if(m.r==='u')return`<div class="msg u">${esc(m.t)}</div>`;
+ const FU=['Something shorter','Something more underrated','Only Hindi content','Nothing too emotional','Something released recently','Recommend more like this'];
+ return`<div class="msg a"><p style="margin:0 0 6px">${esc(m.t)}</p>${(m.ids||[]).map(id=>BY[id]?li({it:BY[id],why:m.why[id]},`<button class="x" data-act="save" data-id="${id}" aria-label="Save">${ic(isSaved(id)?'check':'bookmark',18)}</button>`):'').join('')}
+ ${(m.links||[]).map(([a,l])=>`<button class="btn sm" style="margin:8px 8px 0 0" data-act="sub" data-arg="${esc(a)}">${esc(l)}</button>`).join('')}
+ ${m.ids&&m.ids.length?`<div class="chips" style="margin-top:10px">${FU.map(f=>chip('askq',f,f,false)).join('')}</div>`:''}</div>`}
+function vDay(){const d=new Date();const ds=d.toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'});
+ return header('My Day',ds)+`<div class="seg" role="tablist">${[['today','Today'],['plans','My Plans']].map(([k,l])=>`<button class="${DAYSEG===k?'on':''}" data-act="dayseg" data-arg="${k}" role="tab">${l}</button>`).join('')}</div>`+(DAYSEG==='today'?vToday():vPlans())}
+function vToday(){if(!S.routine)buildRoutine();const p=dayPicks();save();const now=nowMin();const sl=slots();const nextId=(sl.find(s=>s.on&&toMin(s.time)+40>=now)||{}).id;
+ return`<div class="panel" style="margin-top:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:200px"><b>Smart notifications</b><br><span class="note-s">${S.notif.slots.length?`On for ${S.notif.slots.map(k=>NSLOTS.find(n=>n[0]===k)[1].toLowerCase()).join(', ')} · ${S.notif.freq}`:'All off'}</span></span><button class="btn sm pri" data-act="sim">${ic('bell',16)} Preview next</button></div>
+ <div class="tl">${sl.map(s=>{const it=BY[p[s.id]];const k=KIND[s.kind];return`<div class="slot ${s.on?'':'off'}"><div class="tm ${s.id===nextId?'now':''}">${hm12(s.time).replace(' ','<br><small>')+'</small>'}<small>${esc(s.label)}</small></div><div>${s.on?(it?li({it,why:slotWhy(s,it)}):`<div class="note-s">Nothing in the sample catalogue fits this slot.</div>`):`<div class="note-s">Suggestions off for this slot.</div>`}
+ <div class="acts">${s.on&&it?`<button class="btn sm ghost ${isDone(it.id)?'on':''}" data-act="slotdone" data-id="${it.id}">${ic('check',16)} ${isDone(it.id)?'Done':'Mark done'}</button><button class="btn sm ghost" data-act="save" data-id="${it.id}">${ic('bookmark',16)} ${isSaved(it.id)?'Saved':'Save'}</button><button class="btn sm ghost" data-act="regen" data-arg="${s.id}" aria-label="Regenerate">${ic('refresh',16)} New pick</button><button class="btn sm ghost" data-act="simslot" data-arg="${s.id}" aria-label="Preview notification">${ic('bell',16)}</button>`:''}<button class="btn sm ghost" data-act="sloton" data-arg="${s.id}">${s.on?'Turn off':'Turn on'}</button></div>${s.on&&driving()&&(s.kind==='commute'||s.kind==='home')?`<p class="note-s" style="margin:6px 0 0">Driving mode: audio only, starts with one tap.</p>`:''}</div></div>`}).join('')}</div>
+ <button class="btn ghost full" style="margin-top:16px" data-act="sub" data-arg="routine">${ic('clock',18)} Edit routine and timings</button>`}
+function vPlans(){return`<div style="display:flex;justify-content:space-between;align-items:center;margin:20px 0 8px"><h2>Upcoming plans</h2><button class="btn sm pri" data-act="sub" data-arg="newplan">${ic('plus',16)} New plan</button></div>
+ ${S.plans.length?S.plans.slice().sort((a,b)=>a.date<b.date?-1:1).map(pl=>{const dn=pl.items.filter(id=>pl.done.includes(id)).length,dt=daysTo(pl.date);return`<button class="panel" style="display:block;width:100%;margin-bottom:10px;text-align:left" data-act="sub" data-arg="plan:${pl.id}"><span class="note-s">${esc(PT[pl.type].l)} · ${dt>0?`in ${dt} day${dt>1?'s':''}`:dt===0?'today':'passed'}</span><b style="display:block;font-size:18px;margin:2px 0 8px">${esc(pl.name)}</b><span class="bar"><i style="width:${pl.items.length?dn/pl.items.length*100:0}%"></i></span><span class="note-s">${dn}/${pl.items.length} done</span></button>`}).join(''):`<div class="empty"><b>No plans yet</b>Add a trip, an interview, a new skill or a movie release and we'll build a preparation timeline.</div>`}
+ <p class="lab">Quick starts</p><div class="chips">${[['trip','Trip to Japan'],['interview','Preparing for a marketing interview'],['release','Avengers: Doomsday release'],['skill','Learning personal finance'],['job','Starting a new job']].map(([t,n])=>chip('quickplan',t,n,false,`data-name="${esc(n)}"`)).join('')}</div>`}
+function vLib(){const segs=[['saved','Saved'],['cols','Collections'],['journeys','Journeys'],['done','Completed'],['recent','Recent']];
+ let body='';
+ if(LIBSEG==='saved'){const items=S.saved.map(id=>BY[id]).filter(Boolean).filter(i=>LIBCAT==='all'||i.c===LIBCAT);const cs=[...new Set(S.saved.map(id=>BY[id]?.c).filter(Boolean))];
+  body=`<div class="chips sc" style="margin-top:14px">${chip('libcat','all','All',LIBCAT==='all')}${cs.map(c=>chip('libcat',c,CATS[c].n,LIBCAT===c)).join('')}</div>`+(items.length?`<div style="margin-top:10px">${items.map(i=>li(i,`<button class="x" data-act="save" data-id="${i.id}" aria-label="Remove">${ic('x',18)}</button>`)).join('')}</div>`:`<div class="empty"><b>Nothing saved${LIBCAT!=='all'?' here':''} yet</b>Tap Save on anything you'd like to come back to — watchlists, reading lists and playlists all live here.</div>`)}
+ if(LIBSEG==='cols'){const cn=Object.keys(S.cols);body=`<form data-form="newcol" style="display:flex;gap:8px;margin-top:14px"><input class="inp" name="n" maxlength="40" placeholder="New collection, e.g. Weekend Movies" required><button class="btn sm pri" type="submit">Create</button></form>
+  ${cn.length?cn.map(n=>`<button class="li" style="width:100%" data-act="sub" data-arg="col:${esc(n)}"><span class="lit" style="flex:1;text-align:left"><b>${esc(n)}</b><span>${S.cols[n].length} item${S.cols[n].length===1?'':'s'}</span></span>${ic('chev')}</button>`).join(''):`<div class="empty"><b>No collections yet</b>Try “Late Night Drive”, “Marketing Knowledge” or “Books to Read This Year”.</div>`}`}
+ if(LIBSEG==='journeys'){const js=S.jSaved.map(id=>JBY[id]).filter(Boolean);body=js.length?`<div class="grid" style="margin-top:14px">${js.map(jcard).join('')}</div>`:`<div class="empty"><b>No journeys saved</b>Find them in Explore.</div><div style="text-align:center"><button class="btn sm" data-act="sub" data-arg="journeys">Browse journeys</button></div>`}
+ if(LIBSEG==='done'){const ds=[...new Set([...S.done,...Object.keys(S.fb).filter(k=>S.fb[k]==='done')])].map(id=>BY[id]).filter(Boolean);body=ds.length?`<div style="margin-top:10px">${ds.map(i=>li(i,`<button class="x" data-act="undone" data-id="${i.id}" aria-label="Undo">${ic('refresh',18)}</button>`)).join('')}</div>`:`<div class="empty"><b>Nothing completed yet</b>Mark things done from My Day, journeys or any detail page.</div>`}
+ if(LIBSEG==='recent'){const rs=S.recent.map(id=>BY[id]).filter(Boolean);body=rs.length?`<div style="margin-top:10px">${rs.map(i=>li(i)).join('')}</div>`:`<div class="empty"><b>Nothing viewed yet</b></div>`}
+ return header('Library','Everything you\'ve saved, finished and planned.')+`<div class="seg" role="tablist">${segs.map(([k,l])=>`<button class="${LIBSEG===k?'on':''}" data-act="libseg" data-arg="${k}" role="tab">${l}</button>`).join('')}</div>${body}`}
+
+/* ============ sub pages ============ */
+const PT={trip:{l:'Trip',tags:['travel','culture','food']},interview:{l:'Interview prep',tags:['business','personal development']},job:{l:'New job',tags:['business','personal development','productivity']},skill:{l:'Learning a skill',tags:[]},release:{l:'Movie release',tags:['superhero','mcu']},fitness:{l:'Fitness journey',tags:['fitness','sports']},exam:{l:'Exam prep',tags:['productivity','focus']},move:{l:'Moving abroad',tags:['travel','culture']},custom:{l:'Something else',tags:[]}};
+function kwTags(s){s=s.toLowerCase();const out=[];[[/japan|tokyo|kyoto|osaka/,['japan','culture','food']],[/rome|italy/,['rome','history']],[/marvel|avengers|doomsday|mcu|x-men/,['mcu','superhero']],[/formula|\bf1\b/,['f1','automobiles']],[/market|brand/,['marketing']],[/financ|money|invest/,['finance']],[/\bai\b|artificial/,['ai']],[/space|astronom/,['space']],[/photo/,['photography']],[/fitness|gym|run/,['fitness']],[/history/,['history']],[/startup|founder/,['entrepreneurship']],[/psycholog/,['psychology']]].forEach(([r,t])=>{if(r.test(s))out.push(...t)});return out}
+function genPlan(pl){const tags=[...new Set([...PT[pl.type].tags,...pl.tags,...kwTags(pl.name+' '+pl.desc)])];pl.allTags=tags;
+ const r=recs({tags,cats:pl.fmts.length?pl.fmts:null,n:14,why:`For ${pl.name}`,seed:pl.id+(pl.gen||0),strict:true});
+ const strong=r.filter(x=>x.it.g.filter(t=>tags.includes(t)).length>=1);pl.items=strong.map(x=>x.it.id);pl.done=pl.done.filter(id=>pl.items.includes(id))}
+function phases(pl){const d=Math.max(0,daysTo(pl.date));const n=Math.max(1,Math.min(4,Math.ceil((d+1)/7)));const per=Math.ceil(pl.items.length/n);const out=[];
+ for(let i=0;i<n;i++){const ids=pl.items.slice(i*per,(i+1)*per);if(!ids.length)continue;const lab=n===1?(d<=0?'Today':`Over the next ${d} day${d===1?'':'s'}`):i===0?'This week':i===n-1?'Final days before':`Week ${i+1}`;out.push([lab,ids])}return out}
+function vSub(){const[n,a]=SUB.split(/:(.*)/s);switch(n){
+ case'profile':return back()+`<div style="display:flex;gap:14px;align-items:center;margin:10px 0 18px"><span class="ib av" style="width:64px;height:64px;font-size:26px">${esc((S.name||'U')[0].toUpperCase())}</span><span><h1 style="font-size:26px">${esc(S.name)}</h1><span class="note-s">${esc(S.life.prof||'Unscroll member')} · ${esc(persona()[0])}</span></span></div>
+ <div class="menu">${[['dna','dna','Entertainment DNA'],['notifs','bell','Notification centre'],['settings','gear','Preferences and settings'],['routine','clock','Routine'],['privacy','shield','Privacy controls'],['about','info','About this prototype']].map(([k,i,l])=>`<button data-act="sub" data-arg="${k}">${ic(i)}<span>${l}</span>${ic('chev',18)}</button>`).join('')}</div>`;
+ case'dna':return vDNA();
+ case'notifs':S.seen=Date.now();save();return back()+`<h1 style="font-size:28px">Notification centre</h1><p><span class="simtag">${ic('info',14)} Simulated previews — no real push notifications are sent</span></p>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0"><button class="btn sm pri" data-act="sim">${ic('bell',16)} Preview next notification</button><button class="btn sm ghost" data-act="sub" data-arg="settings">Notification settings</button>${S.notes.length?`<button class="btn sm ghost" data-act="clearnotes">Clear</button>`:''}</div>
+ ${S.notes.length?S.notes.slice().reverse().map(x=>`<div class="panel" style="margin-bottom:10px"><span class="note-s">${new Date(x.at).toLocaleString('en-IN',{weekday:'short',hour:'numeric',minute:'2-digit'})} · ${esc(x.kind)}${x.held?' · held by quiet hours':''}${x.over?' · over daily limit':''}${x.snz?' · snoozed':''}</span><p style="margin:4px 0 8px">${esc(x.text)}</p>${BY[x.id]?`<button class="btn sm" data-act="open" data-id="${x.id}">Open</button>`:''}</div>`).join(''):`<div class="empty"><b>No notifications yet</b>Preview one to see how Unscroll nudges you at the right moment.</div>`}`;
+ case'settings':return back()+`<h1 style="font-size:28px;margin-bottom:14px">Preferences</h1>
+ <label class="f"><span>Name</span><input data-bind="name" maxlength="30" value="${esc(S.name)}"></label>
+ <p class="lab">Streaming apps you have</p>${appChips()}
+ <p class="lab">Notification moments</p>${notifForm()}
+ <p class="lab">Languages</p>${tog('langs',LANGS)}
+ <p class="lab">Commute</p><div class="f2"><label class="f"><span>Getting there</span><select data-bind="life.mode" data-rebuild>${MODES.map(([k,l])=>`<option value="${k}" ${S.life.mode===k?'selected':''}>${l}</option>`).join('')}</select></label><label class="f"><span>Minutes one way</span><select data-bind="life.cMins" data-num data-rebuild>${[0,15,25,35,45,60,90].map(m=>`<option value="${m}" ${+S.life.cMins===m?'selected':''}>${m||'None'}</option>`).join('')}</select></label></div>
+ <button class="btn full" data-act="reonboard" style="margin-top:8px">${ic('refresh',18)} Redo taste onboarding</button>`;
+ case'privacy':return back()+`<h1 style="font-size:28px">Privacy controls</h1><p class="ss">You stay in control. In this prototype everything lives only in this browser's local storage — no account server, no tracking, no data sent anywhere.</p>
+ <div class="panel"><b>What's stored</b><p class="note-s" style="margin:6px 0 0">Your name and optional email, taste selections, optional lifestyle details (routine, commute, plans), saved items, feedback, completed items, chat history and simulated notifications. Unscroll never infers sensitive personal characteristics from what you like.</p></div>
+ <div style="display:grid;gap:10px;margin-top:14px"><button class="btn" data-act="copydata">Copy my data (JSON)</button><button class="btn" data-act="clearfb">Clear feedback and history</button><button class="btn" data-act="clearlife">Remove lifestyle details</button><button class="btn dng" data-act="delall" id="delall">${ic('trash',18)} Delete account and all data</button></div>`;
+ case'about':return back()+`<h1 style="font-size:28px;margin-bottom:10px">About this prototype</h1>${[['Working','Onboarding, personalised homepage, mood and time filters, search and filters, nine content formats, content details and feedback, library and collections, My Day routine, My Plans with timelines, Content Journeys, Daily Edit, Entertainment DNA, privacy controls and local persistence.'],['Simulated','The Ask assistant (keyword rules, not an LLM), notifications (in-app previews only), sign-up (local only).'],['Sample data',`${ITEMS.length} real titles chosen by hand. Durations and page counts are approximate. Movies, series and documentaries show IMDb user ratings checked on ${IMDB_DATE}. Links open search pages (JustWatch, Spotify, YouTube, Open Library, Audible) or the original article — streaming availability is not verified.`],['Needs a backend','Real accounts, cross-device sync, live catalogue APIs, a server-side AI model with key management, scheduled push notifications and calendar integrations.']].map(([h,t])=>`<div class="panel" style="margin-bottom:10px"><b>${h}</b><p class="note-s" style="margin:4px 0 0">${esc(t)}</p></div>`).join('')}`;
+ case'edit':{const ed=dailyEdit();const dn=ed.filter(isDone).length;return back()+`<h1 style="font-size:30px">Your Daily Edit</h1><p class="ss">${new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'})} · a small, high-quality set — not every format, every day.</p><div class="bar" style="margin:10px 0"><i style="width:${dn/ed.length*100}%"></i></div><p class="note-s">${dn} of ${ed.length} done</p>
+ ${ed.map(id=>{const r=score(BY[id],{all:1});return li({it:BY[id],why:r&&r.why},`<button class="x" data-act="slotdone" data-id="${id}" aria-label="Mark done">${ic(isDone(id)?'check':'plus',18)}</button>`)}).join('')}`}
+ case'routine':if(!S.routine)buildRoutine();return back()+`<h1 style="font-size:28px">Your routine</h1><p class="ss">Each slot gets its own pick in My Day and can trigger a notification.</p>
+ ${slots().map(s=>`<div class="panel" style="margin-bottom:10px"><div class="f2"><label class="f"><span>Label</span><input data-rt="label" data-id="${s.id}" value="${esc(s.label)}" maxlength="30"></label><label class="f"><span>Time</span><input type="time" data-rt="time" data-id="${s.id}" value="${esc(s.time)}"></label></div><div class="f2"><label class="f" style="margin:0"><span>Type of moment</span><select data-rt="kind" data-id="${s.id}">${Object.entries(KIND).map(([k,v])=>`<option value="${k}" ${s.kind===k?'selected':''}>${v.l}</option>`).join('')}</select></label><div style="display:flex;gap:6px;align-items:end"><button class="btn sm ghost" data-act="sloton" data-arg="${s.id}">${s.on?'On':'Off'}</button><button class="btn sm ghost dng" data-act="slotdel" data-arg="${s.id}" aria-label="Delete slot">${ic('trash',16)}</button></div></div></div>`).join('')}
+ <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="slotadd">${ic('plus',18)} Add a moment</button><button class="btn ghost" data-act="rtreset">Rebuild from my lifestyle</button></div>`;
+ case'releases':return vReleases();
+ case'cinema':return vCinema();
+ case'journeys':return back()+`<h1 style="font-size:28px;margin-bottom:12px">Content Journeys</h1><div class="grid">${JOURNEYS.map(jcard).join('')}</div>`;
+ case'journey':{const j=JBY[a];if(!j)return back()+'<div class="empty"><b>Journey not found</b></div>';const dn=j.ids.filter(isDone).length,sv=S.jSaved.includes(j.id),rm=S.jRem.includes(j.id);
+  return back()+`<div class="jcard" style="--h:${j.h};width:100%;min-height:160px"><span class="note-s">${ic('route',16)} Content Journey</span><span><b style="font-size:26px;display:block">${esc(j.t)}</b><span>${esc(j.s)}</span></span><span><span class="bar" style="margin-top:12px"><i style="width:${dn/j.ids.length*100}%"></i></span><span class="note-s">${dn} of ${j.ids.length} done</span></span></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin:14px 0"><button class="btn sm ${sv?'on':''}" data-act="jsave" data-arg="${j.id}">${ic('bookmark',16)} ${sv?'Saved':'Save journey'}</button><button class="btn sm ${rm?'on':''}" data-act="jrem" data-arg="${j.id}">${ic('bell',16)} ${rm?'Reminders on':'Remind me'}</button></div>
+  ${j.date?(()=>{const dt=daysTo(j.date),pl=S.plans.find(p=>p.jid===j.id),tm=j.ids.filter(id=>!isDone(id)).reduce((t,id)=>t+(BY[id].c==='series'?BY[id].m*3:BY[id].m),0);return`<div class="panel" style="margin-bottom:14px;display:flex;gap:14px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:200px"><b style="display:block;font-size:18px">${esc(j.ev)} · ${cdTxt(dt)}</b><span class="note-s">About ${Math.round(tm/60)} hours left${dt>0?` — roughly ${Math.ceil(tm/dt)} min a day to finish in time`:''}.</span></span>${pl?`<button class="btn sm" data-act="sub" data-arg="plan:${pl.id}">Open in My Plans</button>`:`<button class="btn sm pri" data-act="jplan" data-arg="${j.id}">${ic('plus',16)} Add to My Plans</button>`}</div>`})():''}
+  ${j.ids.map((id,i)=>li({it:BY[id],why:`Step ${i+1} · ${CATS[BY[id].c].one}`},`<button class="x" data-act="slotdone" data-id="${id}" aria-label="${isDone(id)?'Mark not done':'Mark done'}">${ic(isDone(id)?'check':'plus',18)}</button>`)).join('')}`}
+ case'col':{const c=S.cols[a];if(!c)return back()+'<div class="empty"><b>Collection not found</b></div>';return back()+`<h1 style="font-size:28px">${esc(a)}</h1><p class="ss">${c.length} item${c.length===1?'':'s'} · add from any detail page</p>${c.length?c.map(id=>BY[id]&&li(BY[id],`<button class="x" data-act="colrm" data-id="${id}" data-arg="${esc(a)}" aria-label="Remove">${ic('x',18)}</button>`)).join(''):'<div class="empty"><b>Empty for now</b>Open anything and choose “Add to collection”.</div>'}<button class="btn ghost dng" style="margin-top:14px" data-act="coldel" data-arg="${esc(a)}">${ic('trash',16)} Delete collection</button>`}
+ case'newplan':return vNewPlan();
+ case'plan':{const pl=S.plans.find(p=>p.id===a);if(!pl)return back()+'<div class="empty"><b>Plan not found</b></div>';const dt=daysTo(pl.date),dn=pl.items.filter(id=>pl.done.includes(id)).length;const need=pl.items.filter(id=>!pl.done.includes(id)).reduce((t,id)=>t+(BY[id].c==='book'?BY[id].pages*1.5:BY[id].c==='audiobook'?parseFloat(BY[id].total.replace('~',''))*60:['series','podcast'].includes(BY[id].c)?BY[id].m*2:BY[id].m),0);
+  return back()+`<span class="note-s">${esc(PT[pl.type].l)} · ${new Date(pl.date+'T00:00').toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'})}</span><h1 style="font-size:30px;margin:4px 0">${esc(pl.name)}</h1>${pl.desc?`<p class="ss">${esc(pl.desc)}</p>`:''}
+  <div class="panel" style="margin:12px 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center"><span><b style="font-size:24px;display:block">${dt>=0?dt:'—'}</b><span class="note-s">${dt>=0?'days to go':'passed'}</span></span><span><b style="font-size:24px;display:block">${dn}/${pl.items.length}</b><span class="note-s">done</span></span><span><b style="font-size:24px;display:block">${dt>0?Math.ceil(need/dt):Math.round(need)}</b><span class="note-s">min/day needed (you set ${pl.prep})</span></span></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-act="plangen" data-arg="${pl.id}">${ic('refresh',16)} Regenerate</button><button class="btn sm ${pl.notify?'on':''}" data-act="plannot" data-arg="${pl.id}">${ic('bell',16)} ${pl.notify?'Reminders on':'Reminders off'}</button><button class="btn sm" data-act="simplan" data-arg="${pl.id}">Preview reminder</button><button class="btn sm ghost dng" data-act="plandel" data-arg="${pl.id}">${ic('trash',16)} Delete</button></div>
+  ${pl.items.length?phases(pl).map(([l,ids])=>`<p class="ph">${esc(l)}</p>${ids.map(id=>li({it:BY[id],why:BY[id].g.filter(t=>pl.allTags.includes(t)).map(TN).slice(0,2).join(' · ')},`<button class="x" data-act="plandone" data-arg="${pl.id}" data-id="${id}" aria-label="Toggle done">${ic(pl.done.includes(id)?'check':'plus',18)}</button>`)).join('')}`).join(''):`<div class="empty"><b>Nothing in the sample catalogue fits yet</b>Live content APIs would fill this. Try adding interests or formats to the plan.</div>`}`}}
+ return back()+'<div class="empty"><b>Page not found</b></div>'}
+function vNewPlan(){if(!PD)PD={name:'',type:'trip',desc:'',date:addDays(30),tags:[],fmts:[],prep:30,notify:true};const IT=[...INTERESTS,'japan','mcu','f1','rome','ai'];
+ return back()+`<h1 style="font-size:28px;margin-bottom:14px">New plan</h1><form data-form="plan">
+ <label class="f"><span>Plan name</span><input name="name" required maxlength="60" value="${esc(PD.name)}" placeholder="e.g. Trip to Japan" data-pd="name"></label>
+ <div class="f2"><label class="f"><span>Type</span><select data-pd="type">${Object.entries(PT).map(([k,v])=>`<option value="${k}" ${PD.type===k?'selected':''}>${v.l}</option>`).join('')}</select></label><label class="f"><span>Target date</span><input type="date" required data-pd="date" value="${esc(PD.date)}" min="${today()}"></label></div>
+ <label class="f"><span>Description (optional)</span><textarea rows="2" data-pd="desc" maxlength="200" placeholder="What are you preparing for?">${esc(PD.desc)}</textarea></label>
+ <p class="lab">Interests for this plan</p><div class="chips">${IT.map(t=>chip('pdtag',t,TN(t),PD.tags.includes(t))).join('')}</div>
+ <p class="lab">Preferred formats (none = all)</p><div class="chips">${CK.map(k=>chip('pdfmt',k,CATS[k].n,PD.fmts.includes(k))).join('')}</div>
+ <div class="f2" style="margin-top:14px"><label class="f"><span>Time available per day</span><select data-pd="prep" data-num>${[10,20,30,60,90].map(m=>`<option value="${m}" ${PD.prep===m?'selected':''}>${m} min</option>`).join('')}</select></label><label class="f"><span>Reminders</span><select data-pd="notify" data-bool><option value="1" ${PD.notify?'selected':''}>On</option><option value="" ${PD.notify?'':'selected'}>Off</option></select></label></div>
+ <button class="btn pri full" type="submit">Create plan and build collection</button></form>`}
+function vDNA(){const w=weights();const p=persona();const fc={};CK.forEach(c=>fc[c]=(S.formats.includes(c)?3:0));[...S.saved,...S.done,...liked()].forEach(id=>{if(BY[id])fc[BY[id].c]+=1});const fm=Math.max(1,...Object.values(fc));
+ const gen=Object.entries(w).filter(([t,v])=>v>0&&(GENRES.includes(t))).sort((a,b)=>b[1]-a[1]).slice(0,6);const int=Object.entries(w).filter(([t,v])=>v>0&&!GENRES.includes(t)&&!MUSICG.includes(t)).sort((a,b)=>b[1]-a[1]).slice(0,8);const mus=Object.entries(w).filter(([t,v])=>v>0&&MUSICG.includes(t)).sort((a,b)=>b[1]-a[1]).slice(0,5);
+ const bars=(arr)=>{const m=Math.max(1,...arr.map(x=>x[1]));return`<div class="dna">${arr.map(([t,v])=>`<div class="r"><span>${esc(TN(t))}</span><span class="bar"><i style="width:${v/m*100}%"></i></span><span class="note-s">${Math.round(v/m*100)}</span></div>`).join('')||'<p class="note-s">Nothing yet.</p>'}</div>`};
+ const creators=S.fav.map(id=>BY[id]).filter(i=>i&&['youtube','podcast','music','book'].includes(i.c)).map(i=>i.by.split(' · ')[0]);
+ const fbn=Object.values(S.fb).length;
+ return back()+`<div class="persona"><span class="note-s">Entertainment DNA</span><h2>${esc(p[0])}</h2><p style="margin:6px 0 0;color:#e4e4e7">Built from ${esc(p[1])}, plus ${fbn} piece${fbn===1?'':'s'} of feedback, ${S.saved.length} saves and ${S.done.length} completions. It changes as you use the app.</p></div>
+ <section class="sec"><h2>Formats</h2><div class="dna" style="margin-top:10px">${CK.filter(c=>fc[c]>0).sort((a,b)=>fc[b]-fc[a]).map(c=>`<div class="r"><span>${CATS[c].n}</span><span class="bar"><i style="width:${fc[c]/fm*100}%"></i></span><span class="note-s">${Math.round(fc[c]/fm*100)}</span></div>`).join('')||'<p class="note-s">No formats chosen.</p>'}</div></section>
+ <section class="sec"><h2>Interests</h2><div style="margin-top:10px">${bars(int)}</div></section>
+ <section class="sec"><h2>Film and series genres</h2><div style="margin-top:10px">${bars(gen)}</div></section>
+ <section class="sec"><h2>Music</h2><div style="margin-top:10px">${bars(mus)}</div></section>
+ <section class="sec"><h2>Languages</h2><div class="chips" style="margin-top:10px">${S.langs.map(l=>`<span class="chip">${esc(LN[l])}</span>`).join('')}</div>${creators.length?`<h2 style="margin-top:22px">Creators and authors you follow</h2><div class="chips" style="margin-top:10px">${[...new Set(creators)].map(c=>`<span class="chip">${esc(c)}</span>`).join('')}</div>`:''}</section>
+ <section class="sec"><h2>Lifestyle</h2><p class="note-s">${S.life.prof?esc(S.life.prof)+' · ':''}${S.life.mode==='wfh'||!+S.life.cMins?'No commute':`${S.life.cMins}-min commute (${esc(MODES.find(m=>m[0]===S.life.mode)[1].toLowerCase())})`} · bed around ${hm12(S.life.bed)}${S.goals.length?' · goals: '+S.goals.map(g=>GOALS.find(x=>x[0]===g)[1].toLowerCase()).join(', '):''}</p></section>
+ <div style="display:grid;gap:10px"><button class="btn" data-act="reonboard">Edit my preferences</button><button class="btn ghost" data-act="clearfb">Reset learned feedback</button><button class="btn ghost dng" data-act="sub" data-arg="privacy">Delete my profile</button></div>`}
+
+/* ============ detail sheet ============ */
+let OPEN=null;
+function openItem(id){const it=BY[id];if(!it)return;OPEN=id;S.recent=[id,...S.recent.filter(x=>x!==id)].slice(0,20);save();
+ const r=score(it,{all:1});const f=S.fb[id];const sim=recs({tags:it.g.filter(t=>!['drama','documentary'].includes(t)),cats:[it.c],ex:[id],n:8,strict:true});const cross=recs({tags:it.g.filter(t=>!GENRES.includes(t)||['scifi','superhero'].includes(t)),cats:CK.filter(c=>c!==it.c),ex:[id],n:8,mix:2,strict:true});
+ const fbb=(k,i,l)=>`<button class="btn sm ${f===k||(k==='done'&&isDone(id))?'on':''}" data-act="fb" data-arg="${k}" data-id="${id}">${ic(i,16)} ${l}</button>`;
+ const metaBits=[CATS[it.c].one,it.y>1000?it.y:'c. '+it.y,dur(it),it.l==='xx'?'Instrumental':LN[it.l]].concat(it.c==='article'?[it.pub]:[]);
+ $('#sbox').innerHTML=`<div class="sgrab"><button class="ib" data-act="close" aria-label="Close">${ic('x')}</button></div>
+ <div class="dhero"><span class="${CATS[it.c].sh==='poster'?'':'sq'}">${art(it,'',CATS[it.c].sh==='poster'?'poster':'sq')}</span><div><h3>${esc(it.t)}</h3><p class="meta">${esc(it.by)}</p><p class="meta">${metaBits.map(esc).join(' · ')}</p>${appBadge(it)}${it.r?`<a class="imdb" href="https://www.imdb.com/title/${it.imdb}/" target="_blank" rel="noopener"><b>★ ${it.r.toFixed(1)}</b><span>/10 IMDb</span></a>`:''}</div></div>${it.r?`<p class="note-s" style="margin:8px 0 0">IMDb user rating as of ${IMDB_DATE}. Ratings change over time.</p>`:''}
+ <p style="margin:16px 0 0">${esc(it.d)}</p>
+ ${r&&r.why?`<div class="why"><b>Why this:</b> ${esc(r.why)}${it.gem?' · hidden gem':''}</div>`:''}
+ <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn pri" href="${esc(link(it))}" target="_blank" rel="noopener">${ic('ext',18)} ${esc(linkLabel(it))}</a><button class="btn ${isSaved(id)?'on':''}" data-act="save" data-id="${id}">${ic('bookmark',18)} ${isSaved(id)?'Saved':'Save for later'}</button><button class="btn" data-act="addcol" data-id="${id}">${ic('plus',18)} Add to collection</button></div>
+ <p class="lab">Tell us what you think</p><div class="fbg">${fbb('love','heart','Love it')}${fbb('done','check',CATS[it.c].done)}${fbb('more','up','More like this')}${fbb('less','down','Less like this')}${fbb('no','ban','Not interested')}</div>
+ <div class="chips">${it.g.map(t=>`<span class="chip" style="min-height:32px">${esc(TN(t))}</span>`).join('')}</div>
+ ${sim.length?`<section class="sec"><h2>Similar ${CATS[it.c].n.toLowerCase()}</h2><div class="row">${sim.map(x=>tile(x)).join('')}</div></section>`:''}
+ ${cross.length?`<section class="sec"><h2>Go deeper in other formats</h2><div class="row">${cross.map(x=>tile(x)).join('')}</div></section>`:''}
+ <p class="note-s">${it.url?'Opens the original source.':'Opens a search on the platform — availability in your region is not verified in this prototype.'}</p>`;
+ $('#sheet').classList.add('open');$('#sbox').scrollTop=0;document.body.style.overflow='hidden'}
+function colSheet(id){const it=BY[id];const cn=Object.keys(S.cols);OPEN=null;
+ $('#sbox').innerHTML=`<div class="sgrab"><button class="ib" data-act="close" aria-label="Close">${ic('x')}</button></div><h3 style="font-size:24px">Add “${esc(it.t)}” to…</h3>
+ <div style="margin:12px 0">${cn.map(n=>{const on=S.cols[n].includes(id);return`<button class="li" style="width:100%" data-act="coltog" data-id="${id}" data-arg="${esc(n)}"><span class="lit" style="flex:1;text-align:left"><b>${esc(n)}</b><span>${S.cols[n].length} items</span></span>${ic(on?'check':'plus')}</button>`}).join('')||'<p class="note-s">No collections yet.</p>'}</div>
+ <form data-form="colnew" data-id="${id}" style="display:flex;gap:8px"><input class="inp" name="n" maxlength="40" required placeholder="New collection name"><button class="btn sm pri" type="submit">Create</button></form>
+ <div class="chips" style="margin-top:12px">${['Weekend Movies','Late Night Drive','Marketing Knowledge','Travel Preparation','Books to Read This Year','Marvel Watchlist','Interesting Documentaries'].filter(n=>!S.cols[n]).map(n=>chip('colquick',n,'+ '+n,false,`data-id="${id}"`)).join('')}</div>`;
+ $('#sheet').classList.add('open')}
+function closeSheet(){$('#sheet').classList.remove('open');document.body.style.overflow='';OPEN=null}
+
+/* ============ notifications (simulated) ============ */
+const CAP={light:1,balanced:3,frequent:5};
+const inQuiet=m=>{const a=toMin(S.notif.qFrom),b=toMin(S.notif.qTo);return a<=b?m>=a&&m<b:m>=a||m<b};
+function noteFor(kind,ref){let it,text,t=nowMin();const plan=kind==='plan'?S.plans.find(p=>p.id===ref):null;
+ if(plan){it=BY[plan.items.find(id=>!plan.done.includes(id))];const d=daysTo(plan.date);if(!it)return null;text=`${plan.name} is ${d>0?d+' day'+(d>1?'s':'')+' away':'today'}. Next on your list: ${it.t} (${dur(it)}).`;t=toMin('09:00')}
+ else{const sl=S.routine&&S.routine.find(s=>s.id===ref);if(!sl)return null;t=toMin(sl.time);const p=dayPicks();it=BY[p[sl.id]]||slotRec(sl)?.it;if(!it)return null;const d=dur(it);
+  text={morning:`Good morning. Start the day with ${it.t} — ${d}.`,commute:driving()?`Heading out? Tap once to start ${it.t} — audio only, ${d}. No reading while you drive.`:`Heading to work? Make your commute worthwhile with ${it.t} (${d}).`,workout:`Workout time. ${it.t} is queued — ${d}.`,lunch:`Have ${KIND.lunch.t()} minutes? Here's something interesting: ${it.t}.`,home:driving()?`Time to head home? Tap once to play ${it.t} — audio only.`:`Time to head home? Here's ${it.t} to help you unwind.`,evening:weekendish()?`${new Date().getDay()===5?'Friday night, sorted.':'Your weekend, curated.'} Tonight: ${it.t}.`:`Evening plans? ${it.t} — ${d}.`,bed:`Before you sleep, here's ${it.t} — ${d}.`,focus:`Deep-work time. ${it.t} will keep you in the zone.`}[sl.kind]||`${it.t} — ${d}.`}
+ const todayN=S.notes.filter(n=>ymd(new Date(n.at))===today()).length;
+ return{nid:uid(),id:it.id,text,kind:plan?'Plan reminder':(S.routine.find(s=>s.id===ref)||{}).label,at:Date.now(),held:inQuiet(t),heldTill:S.notif.qTo,over:todayN>=CAP[S.notif.freq]}}
+function simulate(ref){let kind='slot';
+ if(!ref){const allow={morning:'morning',commute:'commute',home:'commute',workout:'morning',lunch:'lunch',evening:'evening',bed:'bedtime',focus:'morning'};
+  const cands=slots().filter(s=>s.on&&S.notif.slots.includes(allow[s.kind])).map(s=>['slot',s.id,toMin(s.time)]);
+  if(S.notif.slots.includes('events'))S.plans.filter(p=>p.notify&&daysTo(p.date)>=0).forEach(p=>cands.push(['plan',p.id,toMin('09:00')]));
+  if(!cands.length){toast(`<p>All notification moments are off. Turn some on in settings.</p><div class="ta"><button class="btn sm" data-act="sub" data-arg="settings">Settings</button></div>`);return}
+  const now=nowMin();cands.sort((a,b)=>((a[2]-now+1440)%1440)-((b[2]-now+1440)%1440));const c=cands[S.simI%cands.length];S.simI++;kind=c[0];ref=c[1]}
+ else if(S.plans.some(p=>p.id===ref))kind='plan';
+ const n=noteFor(kind,ref);if(!n){toast('<p>Nothing to recommend for that moment yet.</p>');return}
+ S.notes.push(n);S.notes=S.notes.slice(-40);save();showNote(n);render(true)}
+function showNote(n){toast(`<div class="th"><i>u</i> unscroll · ${esc(n.kind)} <span class="simtag" style="margin-left:auto">Simulated preview</span></div><p>${esc(n.text)}</p>${n.held?`<p class="note-s" style="margin-top:-4px">Quiet hours: a real notification would wait until ${hm12(n.heldTill)}.</p>`:''}${n.over?`<p class="note-s" style="margin-top:-4px">Over your ${S.notif.freq} daily limit — would be suppressed in production.</p>`:''}
+ <div class="ta"><button class="btn sm pri" data-act="open" data-id="${n.id}">Open</button><button class="btn sm" data-act="save" data-id="${n.id}">Save for later</button><button class="btn sm" data-act="snooze" data-arg="${n.nid}">Snooze</button><button class="btn sm" data-act="fb" data-arg="no" data-id="${n.id}">Not interested</button><button class="btn sm" data-act="fb" data-arg="more" data-id="${n.id}">More like this</button></div>`,10000)}
+function toast(html,ms=3500){const t=document.createElement('div');t.className='toast';t.innerHTML=html;$('#toasts').appendChild(t);const k=setTimeout(()=>t.remove(),ms);t.addEventListener('click',e=>{if(e.target.closest('[data-act]')){clearTimeout(k);setTimeout(()=>t.remove(),50)}})}
+const say=m=>toast(`<p style="margin:0">${esc(m)}</p>`,2600);
+
+/* ============ simulated assistant ============ */
+const ASYN=[[/market(ing|er)?|brand|advertis/,'marketing'],[/\bai\b|artificial intelligence|machine learning/,'ai'],[/formula ?1|\bf1\b|racing/,'f1'],[/japan|tokyo|kyoto|japanese/,'japan'],[/marvel|\bmcu\b|avengers|x-men|superhero/,'mcu'],[/harry potter|hogwarts|wizard/,'hp'],[/space|black hole|universe|relativity|cosmos|astronom/,'space'],[/financ|money|invest/,'finance'],[/histor/,'history'],[/\brome\b|roman/,'rome'],[/psycholog|human behaviou?r/,'psychology'],[/startup|entrepreneur|founder/,'entrepreneurship'],[/business/,'business'],[/technolog|\btech\b/,'technology'],[/food|cook/,'food'],[/travel/,'travel'],[/fitness|gym|workout/,'fitness'],[/productiv/,'productivity'],[/philosoph/,'philosophy'],[/science/,'science'],[/sport/,'sports'],[/\bcars?\b|automobile/,'automobiles'],[/thriller/,'thriller'],[/comedy|funny/,'comedy'],[/sci-?fi|science fiction/,'scifi'],[/horror|scary/,'horror'],[/crime/,'crime'],[/romance|romantic/,'romance'],[/sufi/,'sufi'],[/punjabi/,'punjabi'],[/jazz/,'jazz'],[/lo-?fi/,'lofi'],[/classical/,'classical']];
+const ACAT=[[/\bmovies?\b|\bfilms?\b|\bcinema\b/,'movie'],[/\bseries\b|\bshows?\b|\bbinge\b|\bweb series\b/,'series'],[/\bsongs?\b|\bmusic\b|\bplaylist\b/,'music'],[/\bpodcasts?\b/,'podcast'],[/\byoutube\b|\bvideos?\b/,'youtube'],[/\bbooks?\b|\bnovels?\b|\bread\b/,'book'],[/\barticles?\b|\bessays?\b|\bread\b/,'article'],[/\baudiobooks?\b/,'audiobook'],[/\bdocumentar/,'doc'],[/\bwatch\b/,'movie'],[/\bwatch\b/,'series'],[/\bwatch\b/,'doc'],[/\blisten\b/,'podcast'],[/\blisten\b/,'music']];
+const AMOOD=[[/believe in love|romantic|in love|date night/,'romantic'],[/\bsad\b|\blow\b|feeling down|rough day|cheer me/,'low'],[/happy|feel.?good|uplift|fun\b/,'happy'],[/relax|calm|unwind|chill/,'relaxed'],[/motivat|inspir|pump/,'motivated'],[/thrill|edge of|suspense|intense/,'thrilled'],[/curious|interesting|mind.?blow|fascinat/,'curious'],[/nostalg/,'nostalgic'],[/adventur/,'adventurous'],[/focus|study|deep work/,'focused'],[/bored/,'bored'],[/surprise/,'surprise'],[/emotional|cry|moving/,'emotional']];
+function parse(q,prev){const s=q.toLowerCase();const cats=[...new Set(ACAT.filter(([r])=>r.test(s)).map(x=>x[1]))];
+ const tags=[...new Set(ASYN.filter(([r])=>r.test(s)).map(x=>x[1]))];
+ const fu=prev&&(/^(something|only|nothing|more|less|shorter|longer|newer|any|but|in hindi|in english|recommend more)/.test(s)||(s.split(/\s+/).length<=4&&!cats.length&&!tags.length));
+ const o=fu?{...prev,ex:[...(prev.ex||[])]}:{};const said=[];
+ if(cats.length&&!(fu&&/more like this/.test(s))){o.cats=cats;said.push(cats.map(c=>CATS[c].n.toLowerCase()).join(' and '))}
+ let like=null;const lm=s.match(/(?:similar to|like|such as)\s+(.+)/);if(lm&&!/more like this/.test(s)){const norm=x=>' '+x.toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim()+' ';const hay=norm(lm[1]);const cand=ITEMS.filter(i=>i.t.length>3&&hay.includes(norm(i.t.split(' (')[0]))).sort((a,b)=>b.t.length-a.t.length)[0];if(cand){like=cand;o.tags=cand.g.filter(t=>!['drama','documentary','comedy'].includes(t));o.ex=[...(o.ex||[]),cand.id];o.why=`Shares the feel of ${cand.t}`;said.push(`similar to ${cand.t}`)}}
+ if(tags.some(t=>['japan','rome','f1','mcu'].includes(t))){for(const g of ['travel','history','sports','automobiles']){const i=tags.indexOf(g);if(i>=0)tags.splice(i,1)}}
+ if(!like&&tags.length){o.tags=fu&&o.tags?[...new Set([...o.tags,...tags])]:tags;o.why=`Matches your ask about ${tags.map(TN).join(', ')}`;said.push('about '+tags.map(TN).join(', '))}
+ if(/more like this/.test(s)&&prev&&prev.first){const f=BY[prev.first];o.tags=f.g.filter(t=>!['drama','documentary'].includes(t));o.why=`More like ${f.t}`;o.ex.push(f.id);said.push(`more like ${f.t}`)}
+ const md=AMOOD.find(([r])=>r.test(s));if(md&&!/not too|nothing too|no /.test(s)){o.mood=md[1];said.push(`${MOODN[md[1]].toLowerCase()} mood`)}
+ const tm=s.match(/(\d+(?:\.\d+)?)\s*(minutes?|mins?|hours?|hrs?)/);if(tm){o.time=Math.round(+tm[1]*(/h/.test(tm[2])?60:1));said.push(`under ${fmtT(o.time)}`)}
+ if(/shorter|quick|short\b/.test(s)){o.time=o.time?Math.max(5,Math.round(o.time*.6)):30;said.push(`shorter (under ${fmtT(o.time)})`)}
+ if(/sleep|bed\b|bedtime/.test(s)){o.ctx='bed';o.cats=o.cats||['book','article','music','audiobook'];said.push('calm, for before bed')}
+ else if(/drive|driving/.test(s)){o.ctx='drive';o.cats=(o.cats||AUDIO).filter(c=>AUDIO.includes(c));if(!o.cats.length)o.cats=AUDIO;said.push('audio only for the drive')}
+ else if(/commute/.test(s)){o.ctx=driving()?'drive':'commute';o.cats=o.cats||(driving()?AUDIO:['podcast','audiobook','article']);said.push(`for your ${S.life.cMins}-minute commute`)}
+ else if(/workout|gym|run\b/.test(s)){o.ctx='workout';o.cats=o.cats||['music','podcast'];said.push('for your workout')}
+ const lg=[['hindi','hi'],['english','en'],['japanese','ja'],['punjabi','pa'],['korean','ko'],['tamil','ta']].find(([w])=>s.includes(w)&&/only|in /.test(s));if(lg){o.lang=lg[1];said.push(`only in ${LN[lg[1]]}`)}
+ if(/underrated|hidden|lesser.known|gem/.test(s)){o.gem=1;said.push('underrated')}
+ if(/recent|new\b|newer|latest|released recently/.test(s)){o.recent=1;said.push('recent')}
+ if(/(not too|nothing too|no|less) (emotional|sad|heavy)/.test(s)){o.noEmo=1;delete o.mood;said.push('nothing too emotional')}
+ if(/instagram|scroll|meaningful|instead of/.test(s)){o.cats=o.cats||['article','podcast','doc','youtube','book'];o.mood=o.mood||'curious';said.push('something worthwhile instead of a feed')}
+ if(/haven'?t (watched|seen|read)/.test(s))said.push('nothing you\'ve marked as done');
+ return{o,said,fu}}
+function answer(q){const prev=[...S.chat].reverse().find(m=>m.r==='a'&&m.o);const{o,said,fu}=parse(q,prev&&prev.o);const s=q.toLowerCase();
+ let r=recs({...o,n:6,mix:o.cats?null:2,strict:true});
+ const links=[];if(o.tags&&o.tags.includes('japan')){links.push(['journey:j5','Open journey: Explore Japanese Culture']);if(/trip|travel|going|visit/.test(s))links.push(['newplan:trip|Trip to Japan','Add “Trip to Japan” to My Plans'])}
+ if(o.tags&&o.tags.includes('mcu'))links.push(['journey:j2','Open journey: Prepare for Avengers: Doomsday']);if(o.tags&&o.tags.includes('hp'))links.push(['journey:j10','Open journey: Harry Potter Christmas Marathon']);if(/theat(re|er)|cinema|showtime|ticket|book(ing)? |maatrubhumi|eetha|ramayana|in halls/.test(s)){links.push(['cinema','In theatres now: run estimates and booking']);links.push(['cinema','Ticket price tracker'])}if(/this week|new release|releas|new on (netflix|prime|ott)|what'?s new|coming soon/.test(s))links.push(['releases','See what\'s new this week']);if(o.tags&&o.tags.includes('f1'))links.push(['journey:j4','Open journey: Understand Formula 1']);if(o.tags&&o.tags.includes('marketing'))links.push(['journey:j3','Open journey: Become a Better Marketer']);if(o.tags&&o.tags.includes('ai'))links.push(['journey:j6','Open journey: Understand AI']);
+ let t;if(!r.length)t=`I couldn't find anything in the sample catalogue for ${said.join(', ')||'that'}${fu?' combined with your previous request':''}. A live catalogue (TMDB, Google Books, Podcast Index) would fill this gap — try loosening one condition.`;
+ else if(!said.length){t='I didn\'t catch a specific format, mood or topic, so here are your strongest matches right now. Try “a 30-minute podcast on psychology” or “a Hindi comedy”.';}
+ else t=`${fu?'Updated':'Got it'} — ${said.join(', ')}. Each pick says why it fits.`;
+ const m={r:'a',t,ids:r.map(x=>x.it.id),why:Object.fromEntries(r.map(x=>[x.it.id,x.why])),o:{...o,first:r[0]?.it.id},links};
+ return m}
+function ask(q){q=q.trim();if(!q||thinking)return;S.tab='ask';SUB=null;S.chat.push({r:'u',t:q});thinking=true;render();scrollTo(0,document.body.scrollHeight);
+ setTimeout(()=>{thinking=false;S.chat.push(answer(q));S.chat=S.chat.slice(-30);save();render();scrollTo(0,document.body.scrollHeight)},550)}
+
+/* ============ render & events ============ */
+const VIEWS={home:vHome,explore:vExplore,pick:vPick,ask:vAsk,day:vDay,lib:vLib};
+function render(keep){W=null;const y=scrollY;const a=$('#app');
+ if(S.stage!=='app'){a.innerHTML=vPre();if(!keep)scrollTo(0,0);return}
+ const nav=[['home','home','Home'],['explore','compass','Explore'],['pick','dice','Pick'],['ask','spark','Ask AI'],['day','sun','My Day'],['lib','lib','Library']];
+ a.innerHTML=`<div class="shell"><nav class="nav" aria-label="Main"><div class="brand wm">unscroll<b>.</b></div>${nav.map(([k,i,l])=>`<button class="${S.tab===k&&!SUB?'on':''}" data-act="tab" data-arg="${k}" ${S.tab===k&&!SUB?'aria-current="page"':''}>${ic(i,22)}<span>${l}</span></button>`).join('')}</nav><main class="main">${SUB?vSub():VIEWS[S.tab]()}${storageOK?'':'<div class="err">Local storage is unavailable — changes will be lost on refresh.</div>'}</main></div>`;
+ if(keep)scrollTo(0,y);else scrollTo(0,0)}
+function refreshSheet(){if(OPEN&&$('#sheet').classList.contains('open')){const st=$('#sbox').scrollTop;openItem(OPEN);$('#sbox').scrollTop=st}}
+function toggle(arr,v){const i=arr.indexOf(v);i<0?arr.push(v):arr.splice(i,1);return i<0}
+function finishOb(){if(S.editing){S.editing=false;S.stage='app';S.edit=null;S.day=null;save();render();say('Preferences updated — recommendations refreshed.');return}S.stage='done';save();render()}
+const ACT={
+ stage:(el)=>{S.stage=el.dataset.arg;save();render()},
+ login:()=>{if(S.name&&S.formats.length){S.stage='app';save();render()}else say('No account on this device yet — sign-up is local in this prototype.')},
+ tog:(el)=>{toggle(S[el.dataset.f],el.dataset.arg);save();el.classList.toggle('on');el.setAttribute('aria-pressed',el.classList.contains('on'));if(S.stage==='app')render(true)},
+ rmcustom:(el)=>{S.custom=S.custom.filter(x=>x!==el.dataset.arg);save();render(true)},
+ fav:(el)=>{toggle(S.fav,el.dataset.id);save();el.classList.toggle('on');el.setAttribute('aria-pressed',el.classList.contains('on'))},
+ fic:(el)=>{S.fic=el.dataset.arg;save();render(true)},
+ ntog:(el)=>{toggle(S.notif.slots,el.dataset.arg);save();el.classList.toggle('on')},
+ obnext:()=>{if(S.ob<OB.length-1){S.ob++;save();render()}else finishOb()},
+ obskip:()=>ACT.obnext(),
+ obback:()=>{S.ob=Math.max(0,S.ob-1);save();render()},
+ finish:()=>{buildRoutine();if(S.life.tripTo&&S.life.tripDate&&daysTo(S.life.tripDate)>=0&&!S.plans.length){const pl={id:uid(),name:`Trip to ${S.life.tripTo}`,type:'trip',desc:'',date:S.life.tripDate,tags:[],fmts:[],prep:30,notify:true,done:[],gen:0};genPlan(pl);S.plans.push(pl)}
+  S.stage='app';S.tab='home';SUB=null;S.edit=null;save();booting=true;render();setTimeout(()=>{booting=false;render()},700)},
+ reonboard:()=>{S.editing=true;S.stage='ob';S.ob=0;SUB=null;save();render()},
+ tab:(el)=>{S.tab=el.dataset.arg;SUB=null;save();render()},
+ sub:(el)=>{const a=el.dataset.arg;closeSheet();if(a.startsWith('newplan')){const[,t]=a.split(':');PD=null;if(t){const[ty,nm]=t.split('|');PD={name:nm||'',type:ty,desc:'',date:addDays(30),tags:[],fmts:[],prep:30,notify:true}}SUB='newplan'}else SUB=a;render()},
+ back:()=>{const s=SUB||'';SUB=s.startsWith('plan:')||s==='newplan'?null:s.startsWith('journey:')?(S.tab==='explore'?null:'journeys'):['dna','notifs','settings','privacy','about','routine'].includes(s)&&s!=='routine'?'profile':s.startsWith('col:')?null:null;if(s.startsWith('plan:')||s==='newplan'){S.tab='day';DAYSEG='plans'}if(s.startsWith('col:')){S.tab='lib';LIBSEG='cols'}render()},
+ mood:(el)=>{S.mood=S.mood===el.dataset.arg?'':el.dataset.arg;save();render(true)},
+ time:(el)=>{S.time=+S.time===+el.dataset.arg?0:+el.dataset.arg;save();render(true)},
+ open:(el)=>openItem(el.dataset.id),
+ close:closeSheet,
+ save:(el)=>{const on=toggle(S.saved,el.dataset.id);save();say(on?'Saved to your library':'Removed from your library');refreshSheet();render(true)},
+ fb:(el)=>{const id=el.dataset.id,k=el.dataset.arg;if(S.fb[id]===k||(k==='done'&&isDone(id))){delete S.fb[id];if(k==='done')S.done=S.done.filter(x=>x!==id)}else{S.fb[id]=k;if(k==='done'&&!S.done.includes(id))S.done.push(id)}save();
+  say({love:'Loved — your taste profile just updated',more:'More like this, coming up',less:'Got it — fewer like this',no:'Removed. We won\'t suggest it again',done:'Marked as done'}[k]||'Updated');if(k==='no'){closeSheet()}else refreshSheet();render(true)},
+ addcol:(el)=>colSheet(el.dataset.id),
+ coltog:(el)=>{const c=S.cols[el.dataset.arg];const on=toggle(c,el.dataset.id);save();say(on?`Added to ${el.dataset.arg}`:`Removed from ${el.dataset.arg}`);colSheet(el.dataset.id)},
+ colquick:(el)=>{S.cols[el.dataset.arg]=[el.dataset.id];save();say(`Added to ${el.dataset.arg}`);colSheet(el.dataset.id)},
+ colrm:(el)=>{S.cols[el.dataset.arg]=S.cols[el.dataset.arg].filter(x=>x!==el.dataset.id);save();render(true)},
+ coldel:(el)=>{if(el.dataset.c!=='1'){el.dataset.c='1';el.innerHTML='Tap again to delete';return}delete S.cols[el.dataset.arg];save();SUB=null;S.tab='lib';LIBSEG='cols';render()},
+ excat:(el)=>{EX.cat=el.dataset.arg;EX.tag='';EX.col='';S.tab='explore';SUB=null;render(S.tab==='explore'&&!el.closest('.sec'))},
+ excol:(el)=>{EX.col=EX.col===el.dataset.arg?'':el.dataset.arg;render(true)},
+ exclear:()=>{EX={cat:EX.cat,q:'',tag:'',lang:'',dur:0,sort:'fit',col:''};render(true)},
+ askq:(el)=>ask(el.dataset.arg),
+ clearchat:()=>{S.chat=[];save();render()},
+ dayseg:(el)=>{DAYSEG=el.dataset.arg;render(true)},
+ libseg:(el)=>{LIBSEG=el.dataset.arg;render(true)},
+ libcat:(el)=>{LIBCAT=el.dataset.arg;render(true)},
+ undone:(el)=>{const id=el.dataset.id;S.done=S.done.filter(x=>x!==id);if(S.fb[id]==='done')delete S.fb[id];save();render(true)},
+ slotdone:(el)=>{const id=el.dataset.id;if(isDone(id)){S.done=S.done.filter(x=>x!==id);if(S.fb[id]==='done')delete S.fb[id]}else S.done.push(id);save();render(true)},
+ regen:(el)=>{const id=el.dataset.arg;dayPicks();S.day.seed[id]=uid();const used=Object.entries(S.day.p).map(([,v])=>v);const sl=S.routine.find(s=>s.id===id);const r=slotRec(sl,used,S.day.seed[id]);if(r)S.day.p[id]=r.it.id;else say('No other options in the sample catalogue for this slot.');save();render(true)},
+ sloton:(el)=>{const sl=S.routine.find(s=>s.id===el.dataset.arg);sl.on=!sl.on;save();render(true)},
+ slotdel:(el)=>{S.routine=S.routine.filter(s=>s.id!==el.dataset.arg);if(S.day)delete S.day.p[el.dataset.arg];save();render(true)},
+ slotadd:()=>{S.routine.push({id:'r'+uid(),label:'New moment',time:'16:00',kind:'focus',on:true});save();render(true)},
+ rtreset:()=>{buildRoutine();save();say('Routine rebuilt from your lifestyle details');render(true)},
+ sim:()=>simulate(),
+ simslot:(el)=>simulate(el.dataset.arg),
+ simplan:(el)=>simulate(el.dataset.arg),
+ snooze:(el)=>{const n=S.notes.find(x=>x.nid===el.dataset.arg);if(n){n.snz=1;save()}say('Snoozed — a real notification would return in 30 minutes')},
+ clearnotes:()=>{S.notes=[];save();render(true)},
+ jsave:(el)=>{const on=toggle(S.jSaved,el.dataset.arg);save();say(on?'Journey saved to your library':'Journey removed');render(true)},
+ jrem:(el)=>{const on=toggle(S.jRem,el.dataset.arg);save();say(on?'Reminders on (simulated) — we\'ll nudge you with the next step':'Reminders off');render(true)},
+ quickplan:(el)=>{const t=el.dataset.arg,n=el.dataset.name;const tags={trip:['japan'],interview:['marketing'],release:['mcu'],skill:['finance'],job:[]}[t]||[];PD={name:n,type:t,desc:'',date:addDays(t==='release'?10:30),tags,fmts:[],prep:30,notify:true};SUB='newplan';render()},
+ pdtag:(el)=>{toggle(PD.tags,el.dataset.arg);el.classList.toggle('on')},
+ pdfmt:(el)=>{toggle(PD.fmts,el.dataset.arg);el.classList.toggle('on')},
+ app:(el)=>{const k=el.dataset.arg;if(k==='none')S.subs=noApps()?[]:['none'];else{S.subs=S.subs.filter(x=>x!=='none');toggle(S.subs,k)}S.relMine=true;if(S.pick)S.pick.cur=null;save();render(true)},
+ relmine:(el)=>{S.relMine=el.dataset.arg==='1';save();render(true)},
+ cinseg:(el)=>{CINSEG=el.dataset.arg;render(true)},
+ cinprice:(el)=>{CINSEG='price';render();const t=document.getElementById('pr-'+el.dataset.arg);if(t)t.scrollIntoView({block:'start'})},
+ city:(el)=>{S.city=S.city===el.dataset.arg?'':el.dataset.arg;save();render(true)},
+ seats:(el)=>{S.seats=+el.dataset.arg;save();render(true)},
+ palert:(el)=>{const id=el.dataset.arg;if(S.palert[id])delete S.palert[id];else S.palert[id]=+S.budget;save();say(S.palert[id]?`We'll alert you when tickets reach ${rs(S.budget)} (simulated)`:'Price alert removed');render(true)},
+ pcat:(el)=>{const P=pickState();P.cat=el.dataset.arg;P.cur=null;save();render(true)},
+ pnext:()=>{const P=pickState();if(P.cur&&!P.skip.includes(P.cur))P.skip.push(P.cur);nextPick();save();render(true)},
+ pseen:()=>{const P=pickState(),id=P.cur;if(id){if(!S.done.includes(id))S.done.push(id);S.fb[id]='done';say('Marked as seen — here\'s another')}nextPick();save();render(true)},
+ preset:()=>{const P=pickState();P.skip=[];P.cur=null;save();render(true)},
+ remind:(el)=>{const on=toggle(S.remind,el.dataset.arg);save();say(on?'We\'ll remind you when it\'s out (simulated)':'Reminder removed');render(true)},
+ jplan:(el)=>{const j=JBY[el.dataset.arg];if(S.plans.some(p=>p.jid===j.id))return;const pl={id:uid(),name:j.plan,type:j.id==='j2'?'release':'custom',desc:j.s,date:j.date,tags:[],fmts:[],prep:60,notify:true,done:j.ids.filter(isDone),gen:0,fixed:1,jid:j.id,items:j.ids.slice(),allTags:[...new Set(j.ids.flatMap(id=>BY[id].g))].filter(t=>!['drama','documentary','adventure'].includes(t))};S.plans.push(pl);save();say(`Added “${j.plan}” to My Plans`);render(true)},
+ plangen:(el)=>{const pl=S.plans.find(p=>p.id===el.dataset.arg);if(pl.fixed){say('This plan follows a journey, so its list stays fixed');return}pl.gen=(pl.gen||0)+1;genPlan(pl);save();say('Collection regenerated');render(true)},
+ plannot:(el)=>{const pl=S.plans.find(p=>p.id===el.dataset.arg);pl.notify=!pl.notify;save();render(true)},
+ plandone:(el)=>{const pl=S.plans.find(p=>p.id===el.dataset.arg);toggle(pl.done,el.dataset.id);save();render(true)},
+ plandel:(el)=>{if(el.dataset.c!=='1'){el.dataset.c='1';el.innerHTML='Tap again to delete';return}S.plans=S.plans.filter(p=>p.id!==el.dataset.arg);save();SUB=null;S.tab='day';DAYSEG='plans';render()},
+ copydata:async()=>{try{await navigator.clipboard.writeText(JSON.stringify(S,null,2));say('Your data was copied as JSON')}catch(e){say('Copy was blocked by the browser')}},
+ clearfb:()=>{S.fb={};S.done=[];S.recent=[];S.chat=[];S.notes=[];S.edit=null;S.day=null;save();say('Feedback and history cleared');render(true)},
+ clearlife:()=>{S.life=blank().life;S.life.cMins=0;S.life.mode='wfh';buildRoutine();save();say('Lifestyle details removed');render(true)},
+ delall:(el)=>{if(el.dataset.c!=='1'){el.dataset.c='1';el.innerHTML='Tap again to permanently delete everything';return}try{localStorage.removeItem(KEY)}catch(e){}S=blank();SUB=null;S.stage='welcome';render()}};
+document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const f=ACT[el.dataset.act];if(f){e.preventDefault();f(el,e)}});
+document.addEventListener('submit',e=>{const f=e.target.closest('form[data-form]');if(!f)return;e.preventDefault();const k=f.dataset.form,d=new FormData(f);
+ if(k==='signup'){S.name=String(d.get('name')).trim().slice(0,30);S.email=String(d.get('email')||'').trim();if(!S.name)return;S.stage='ob';S.ob=0;save();render()}
+ if(k==='custom'){const c=String(d.get('c')).trim();if(c&&!S.custom.includes(c)){S.custom.push(c);save();render(true)}}
+ if(k==='homeask'||k==='ask')ask(String(d.get('q')));
+ if(k==='newcol'){const n=String(d.get('n')).trim();if(n&&!S.cols[n]){S.cols[n]=[];save();render(true)}else if(S.cols[n])say('That collection already exists')}
+ if(k==='colnew'){const n=String(d.get('n')).trim();if(!n)return;S.cols[n]=S.cols[n]||[];if(!S.cols[n].includes(f.dataset.id))S.cols[n].push(f.dataset.id);save();say(`Added to ${n}`);colSheet(f.dataset.id)}
+ if(k==='plan'){PD.name=String(d.get('name')).trim();if(!PD.name||!PD.date)return;const pl={id:uid(),...PD,done:[],gen:0};genPlan(pl);S.plans.push(pl);PD=null;save();SUB='plan:'+pl.id;render();say(pl.items.length?`Plan created with ${pl.items.length} picks`:'Plan created')}});
+function setPath(path,v){const p=path.split('.');let o=S;while(p.length>1)o=o[p.shift()];o[p[0]]=v}
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset.actInput==='budget'){S.budget=+t.value;const v=document.getElementById('budv');if(v)v.textContent=rs(S.budget);return}
+ if(t.id==='exq'){EX.q=t.value;$('#exres').innerHTML=exResults();return}
+ if(t.dataset.pd!==undefined&&PD){PD[t.dataset.pd]=t.dataset.num!==undefined?+t.value:t.dataset.bool!==undefined?!!t.value:t.value}
+ if(t.dataset.bind&&t.tagName!=='SELECT'){setPath(t.dataset.bind,t.value);save()}
+ if(t.dataset.rt&&t.tagName==='INPUT'){const sl=S.routine.find(s=>s.id===t.dataset.id);sl[t.dataset.rt]=t.value;save()}});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset.actInput==='budget'){save();render(true);return}
+ if(t.dataset.ex){EX[t.dataset.ex]=t.value;$('#exres').innerHTML=exResults();return}
+ if(t.dataset.pd!==undefined&&PD){PD[t.dataset.pd]=t.dataset.num!==undefined?+t.value:t.dataset.bool!==undefined?!!t.value:t.value}
+ if(t.dataset.bind){setPath(t.dataset.bind,t.dataset.num!==undefined?+t.value:t.value);if(t.dataset.rebuild!==undefined)buildRoutine();save();if(t.dataset.bind==='life.mode'&&S.stage==='ob')render(true);if(t.dataset.bind==='name'&&S.stage==='app')render(true)}
+ if(t.dataset.rt){const sl=S.routine.find(s=>s.id===t.dataset.id);sl[t.dataset.rt]=t.value;if(S.day)delete S.day.p[sl.id];save();if(t.dataset.rt==='kind')render(true)}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+
+/* ============ boot ============ */
+if(S.stage==='splash'){render();setTimeout(()=>{S.stage=S.name&&S.formats.length?'app':'welcome';save();render()},1300)}else{if(S.stage==='app'&&!S.routine)buildRoutine();render()}
+}
+</script>
+</body>
+</html>
