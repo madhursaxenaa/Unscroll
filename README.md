@@ -1,36 +1,72 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Unscroll — Your Life. Curated.
 
-## Getting Started
+An AI content companion for India. It tells you what to watch, read or listen to next, with a one-line reason, so you stop scrolling.
 
-First, run the development server:
+This is **Phase 1**: the approved prototype (`docs/prototype/index.html`) rebuilt as a real Next.js + TypeScript app. It has the same screens and behaviour, runs on the sample catalogue, and can be installed on a phone.
+
+## Run it
+
+You need Node.js 20 or newer.
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000. To try it at phone size, open your browser's developer tools and pick a phone, or use a width of 390 px.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+To run the faster production version, which also turns on offline mode and installing to the home screen:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run build && npm start
+```
 
-## Learn More
+## Test it
 
-To learn more about Next.js, take a look at the following resources:
+| Command | What it checks | Time |
+|---|---|---|
+| `npm test` | 185 checks on the logic. Picks, scoring, My Day, plans, Explore, Ask, ticket prices and cover art must give exactly the prototype's answers for 4 test users at 5 moments in the week. | ~1 s |
+| `npm run test:e2e` | 32 browser tests, each at 390 px (phone) and 1280 px (desktop). They cover onboarding, Pick, Explore filters, journeys and plans, the price tracker, privacy, and offline use. | ~1 min |
+| `npm run test:all` | Type check, code style, and both of the above. | ~1.5 min |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+The browser tests build the app themselves. The first time they run, `npx playwright install chromium` may be needed on a new machine.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## How it's organised
 
-## Deploy on Vercel
+```
+src/
+  data/          The catalogue, behind a swappable ContentProvider
+    types.ts       What a title, journey, release or film looks like
+    sample/        The prototype's hand-entered snapshot (8 Dec 2026)
+    sample-provider.ts
+  core/          The logic, with no screen code, so it can be tested and reused in mobile apps later
+    engine.ts      Scoring, recommendations, Pick, My Day, Daily Edit, plans, notifications
+    explore.ts     Search and filters
+    theatre.ts     Run estimates, ticket-price model, buy-or-wait verdicts
+    ask.ts         Ask AI (rule-based for now; Claude in Phase 3)
+    state.ts       What's saved on the device (localStorage key `unscroll.v1`, same as the prototype)
+  ui/            The screens (React)
+  app/           Next.js entry, the manifest for installing, fonts
+public/sw.js     Service worker: saves the app so it opens offline
+tests/
+  unit/          Logic tests, including the check against the prototype
+  e2e/           Browser tests
+  golden/        The prototype's own answers, recorded by scripts/make-golden.mjs
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+**Swapping the catalogue.** Every screen gets its data from a `ContentProvider` (`src/data/types.ts`). In Phase 2 a `LiveProvider` built on TMDB and the other APIs replaces `SampleProvider` in `src/ui/App.tsx`. No screen needs to change.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+**Checking against the prototype.** `npm run golden` runs the prototype in a headless browser and records its answers. The unit tests then require the new engine to give exactly the same answers. If the prototype is changed on purpose, re-run `npm run golden`.
+
+## What's still sample or simulated
+
+The app says so wherever these appear:
+
+- **Catalogue.** 173 titles with IMDb ratings as of 8 Dec 2026. Covers are generated art, not posters.
+- **Streaming availability.** Only 27 titles are tagged. For everything else the app links to JustWatch instead of guessing.
+- **Releases, theatre runs and ticket prices.** A snapshot from 8 Dec 2026. Run lengths and prices are estimates from a model, and the few real reported prices are marked.
+- **Simulated features.** Ask AI, notifications, reminders and price alerts.
+
+## Secrets
+
+Keys go in `.env.local`, which git ignores. Phase 1 uses no keys.
