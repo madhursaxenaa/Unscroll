@@ -4,6 +4,8 @@ An AI content companion for India. It tells you what to watch, read or listen to
 
 This is **Phase 1**: the approved prototype (`docs/prototype/index.html`) rebuilt as a real Next.js + TypeScript app. It has the same screens and behaviour, runs on the sample catalogue, and can be installed on a phone.
 
+**Live:** https://unscroll-self.vercel.app (Vercel, free plan). Anyone with the link can open it; it isn't listed anywhere.
+
 ## Run it
 
 You need Node.js 20 or newer.
@@ -67,6 +69,10 @@ The app says so wherever these appear:
 - **Streaming availability.** Only 27 titles are tagged. For everything else the app links to JustWatch instead of guessing.
 - **Releases, theatre runs and ticket prices.** A snapshot from 8 Dec 2026. Run lengths and prices are estimates from a model, and the few real reported prices are marked.
 - **Simulated features.** Ask AI, notifications, reminders and price alerts.
+
+## Publishing
+
+The live site is deployed to Vercel from this folder with `npx vercel deploy --prod`. Once the Vercel account is linked to GitHub, every push to `main` updates the site by itself.
 
 ## Secrets
 
